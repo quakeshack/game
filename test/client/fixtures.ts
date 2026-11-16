@@ -253,6 +253,8 @@ export interface MockClientEngine {
   SpawnClientEntity(classname: string, options?: { readonly persistent?: boolean }): MockSpawnedClientEntity;
   AllocDlight(entityId: number): Record<string, ClientEventValue>;
   WorldToScreen(origin: Vector): Vector | null;
+  GetViewmodelEntity(): ClientEdict | null;
+  GetMuzzleFlashOrigin(entity: ClientEdict, outOrigin: Vector): boolean;
   GetVisibleEntities(filter?: ((entity: ClientEdict) => boolean) | null): Generator<ClientEdict, void, void>;
   RocketTrail(start: Vector, end: Vector, type: number): void;
   AppendConsoleText(text: string): void;
@@ -806,6 +808,12 @@ export function createMockClientEngine(
     },
     WorldToScreen(origin: Vector): Vector {
       return new Vector(origin[0], origin[1], 0.0);
+    },
+    GetViewmodelEntity(): ClientEdict | null {
+      return null;
+    },
+    GetMuzzleFlashOrigin(): boolean {
+      return false;
     },
     *GetVisibleEntities(filter: ((entity: ClientEdict) => boolean) | null = null): Generator<ClientEdict, void, void> {
       const visibleEntities = options.visibleEntities ?? [];

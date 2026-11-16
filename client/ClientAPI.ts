@@ -224,13 +224,21 @@ export class ClientGameAPI implements ClientGameInterface {
   protected _updateEffects(): void {
     if ((this.clientdata.effects & effect.EF_MUZZLEFLASH) !== 0) {
       const dynamicLight = this.engine.AllocDlight(this.engine.CL.entityNum);
-      const forwardVectors = this.engine.CL.viewangles.angleVectors().forward;
       const origin = this.engine.CL.vieworigin;
-      dynamicLight.origin = new Vector(
-        origin[0] + 20.0 * forwardVectors[0],
-        origin[1] + 20.0 * forwardVectors[1],
-        origin[2] + 32.0 + 20.0 * forwardVectors[2],
-      );
+      const flashOrigin = new Vector();
+      const viewmodelEntity = this.viewmodel.visible ? this.engine.GetViewmodelEntity() : null;
+
+      if (viewmodelEntity !== null && this.engine.GetMuzzleFlashOrigin(viewmodelEntity, flashOrigin)) {
+        // a view model with a tag at the muzzle: the light is where the barrel is
+        dynamicLight.origin = flashOrigin;
+      } else {
+        const forwardVectors = this.engine.CL.viewangles.angleVectors().forward;
+        dynamicLight.origin = new Vector(
+          origin[0] + 20.0 * forwardVectors[0],
+          origin[1] + 20.0 * forwardVectors[1],
+          origin[2] + 32.0 + 20.0 * forwardVectors[2],
+        );
+      }
       dynamicLight.radius = 200.0 + Math.random() * 32.0;
       dynamicLight.minlight = 32.0;
       dynamicLight.die = this.engine.CL.time + 0.2;

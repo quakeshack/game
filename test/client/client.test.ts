@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import Vector from '../../../../shared/Vector.ts';
-import type { ClientEventValue } from '../../../../shared/GameInterfaces.ts';
+import type { ClientEdict, ClientEventValue } from '../../../../shared/GameInterfaces.ts';
 import type { ClientGameAPI as ClientGame, Id1Clientdata } from '../../client/ClientAPI.ts';
 import { asClientEngineAPI, createMockClientEngine, createMockTexture, type MockClientEngine } from './fixtures.ts';
 
@@ -676,6 +676,40 @@ void describe('id1 client API', () => {
     assert.deepEqual(Array.from(dlight.origin as Vector), [30, 20, 62]);
     assert.equal(dlight.minlight, 32);
     assert.equal(dlight.die, 10.2);
+  });
+
+  void test('puts the muzzle flash light at the barrel of a view model that has a tag_flash, and keeps the fixed place for one that has none', () => {
+    const dlight: Record<string, ClientEventValue> = {};
+    const weapon = { name: 'viewmodel' } as unknown as ClientEdict;
+    const asked: unknown[] = [];
+    const engine = createMockClientEngine({
+      AllocDlight() {
+        return dlight;
+      },
+      GetViewmodelEntity: () => weapon,
+      GetMuzzleFlashOrigin(entity: ClientEdict, out: Vector): boolean {
+        asked.push(entity);
+        out.setTo(7, 8, 9);
+
+        return true;
+      },
+    });
+    const clientGame = new ClientGameAPI(asClientEngineAPI(engine));
+
+    clientGame.init();
+    clientGame.clientdata = createClientdata({ weapon: items.IT_SHOTGUN, effects: effect.EF_MUZZLEFLASH });
+    clientGame.startFrame();
+
+    assert.deepEqual(Array.from(dlight.origin as Vector), [7, 8, 9]);
+    assert.deepEqual(asked, [weapon]);
+
+    // no weapon on screen (dead, invisible): there is no barrel to put it at, whatever the engine would answer
+    asked.length = 0;
+    clientGame.clientdata = createClientdata({ weapon: 0, effects: effect.EF_MUZZLEFLASH });
+    clientGame.startFrame();
+
+    assert.deepEqual(asked, []);
+    assert.notDeepEqual(Array.from(dlight.origin as Vector), [7, 8, 9]);
   });
 
   void test('spawns a persistent client-only gib when EMIT_GIB arrives, and resolves its handler', () => {
