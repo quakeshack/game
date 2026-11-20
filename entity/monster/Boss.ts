@@ -89,7 +89,8 @@ $frame shockc9 shockc10
   }
 
   override _precache(): void {
-    this.engine.PrecacheModel('progs/boss.mdl', { meshCollision: true }); // solid as SOLID_MESH, see spawn()
+    // The class's model, so that a game can swap it; solid as SOLID_MESH, see spawn().
+    this.engine.PrecacheModel((this.constructor as typeof BossMonster)._modelDefault!, { meshCollision: true });
     this.engine.PrecacheModel('progs/lavaball.mdl');
     this.engine.PrecacheSound('weapons/rocket1i.wav');
     this.engine.PrecacheSound('boss1/out1.wav');
@@ -183,11 +184,14 @@ $frame shockc9 shockc10
   }
 
   override use(activatorEntity: BaseEntity): void {
-    this.solid = solid.SOLID_SLIDEBOX;
+    // Traced as its posed triangles, not as the box below (Quake's boss_awake made it SOLID_SLIDEBOX): shots beside its body
+    // miss, and a hit reports the joint it hit. It stands in the lava and never walks, so the solid costs nothing in movement.
+    // Set before the model, so that setModel precaches it with its geometry.
+    this.solid = solid.SOLID_MESH;
     this.movetype = moveType.MOVETYPE_STEP;
     this.takedamage = damage.DAMAGE_NO;
 
-    this.setModel('progs/boss.mdl');
+    this.setModel((this.constructor as typeof BossMonster)._modelDefault!);
     this.setSize(new Vector(-128, -128, -24), new Vector(128, 128, 256));
 
     this.health = this.game.skill === 0 ? 1 : 3;

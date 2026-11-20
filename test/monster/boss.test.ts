@@ -140,10 +140,16 @@ void describe('BossMonster QC fixes', () => {
     assert.deepEqual(published, { eventName: 'game.monster.spawned', entity: boss });
   });
 
-  void test('use wakes the boss with the skill-scaled health and lava splash', () => {
+  void test('use wakes the boss with the skill-scaled health and lava splash, traced as its posed triangles', () => {
     const boss = createBossFixture(TestBoss, { skill: 0 });
     let stateName = null;
     const tempEvents: Array<{ eventType: number; origin: Vector }> = [];
+    const precaches: Array<{ name: string; meshCollision: boolean }> = [];
+    // setModel precaches only while the map loads (a boss woken by a trigger on spawn).
+    boss.engine.IsLoading = () => true;
+    boss.engine.PrecacheModel = (name: string, options: { meshCollision?: boolean } = {}) => {
+      precaches.push({ name, meshCollision: options.meshCollision === true });
+    };
 
     boss.stubRunState((nextState: string | null) => {
       stateName = nextState;
@@ -157,7 +163,9 @@ void describe('BossMonster QC fixes', () => {
 
     assert.equal(boss.health, 1);
     assert.equal(boss.movetype, moveType.MOVETYPE_STEP);
-    assert.equal(boss.solid, solid.SOLID_SLIDEBOX);
+    assert.equal(boss.solid, solid.SOLID_MESH);
+    // The model gets its geometry only if the solid is set before it: otherwise the risen boss is traced as its box.
+    assert.deepEqual(precaches, [{ name: 'progs/boss.mdl', meshCollision: true }]);
     assert.equal(stateName, 'boss_rise1');
     assert.deepEqual(tempEvents, [{ eventType: tentType.TE_LAVASPLASH, origin: boss.origin }]);
   });
