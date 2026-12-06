@@ -21,3 +21,17 @@ export class FogEntity extends NullEntity {
 
   // TODO: make this entity more dynamic, allowing the game to change the parameters
 }
+
+/**
+ * QUAKED env_cubemap (0 0.5 1) (-8 -8 -8) (8 8 8)
+ * A reflection probe: the engine bakes what is seen from here into a cube map that nearby surfaces reflect.
+ * Place one in the middle of every room or area with reflective surfaces, about eye height, away from walls.
+ * A map with at least one env_cubemap gets no automatically placed probes.
+ *
+ * Fields:
+ *  - size - Ignored (FTE reads it as the cube map resolution; the engine uses r_envprobe_size).
+ */
+@serializableObject
+export class EnvCubemapEntity extends NullEntity {
+  static classname = 'env_cubemap';
+}

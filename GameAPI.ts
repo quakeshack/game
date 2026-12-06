@@ -193,6 +193,7 @@ export const entityClasses: readonly EntityClass[] = [
   item.WeaponThunderbolt,
   misc.MiscModelEntity,
   miscProps.FogEntity,
+  miscProps.EnvCubemapEntity,
   toolEntities.EntityRemover,
 ];
 
