@@ -21,8 +21,8 @@ publishes, and for the event bus mechanism (buses, lifetimes, subscribe/unsubscr
 The server sends these with `BroadcastClientEvent`/`DispatchClientEvent`; the client game republishes each as
 `client.event-received.<opcode>` on `ClientEngineAPI.eventBus` (`ClientGameAPI.handleClientEvent`). The opcodes are the
 `clientEvent` enum in `Defs.ts`, their arguments are declared by `Id1ClientEventArguments` in `Events.ts`, and
-`clientEventName(opcode)` builds the topic. Opcodes above 100 are for modules built on top of id1 (see
-[`hellwave` events](../../hellwave/docs/events.md)).
+`clientEventName(opcode)` builds the topic. Opcodes above 100 are for modules built on top of id1, which document
+their own.
 
 | Event | Arguments | Description |
 | - | - | - |

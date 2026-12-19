@@ -348,7 +348,7 @@ export class ClientGameAPI implements ClientGameInterface {
 
   /**
    * The HUD class whose static `Init`/`Shutdown` should run as part of this game module's
-   * lifecycle. Mods that subclass `Q1HUD` (e.g. Hellwave's `HellwaveHUD`) override this so their
+   * lifecycle. Mods that subclass `Q1HUD` with a HUD of their own override this so their
    * own static setup (asset loads, command registration) actually runs -- `Init`/`Shutdown`
    * dispatch through it rather than referencing `Q1HUD` directly.
    * @returns The HUD class to initialize/shut down.
@@ -359,7 +359,7 @@ export class ClientGameAPI implements ClientGameInterface {
 
   /**
    * Options passed to `Id1Menu.Init`. Mods that replace id1's classic single-player front end
-   * (e.g. Hellwave's `HellwaveMenu`) override this to skip building the pages/assets they never
+   * (with a menu of their own) override this to skip building the pages/assets they never
    * navigate to.
    * @returns The menu init options for this mod.
    */

@@ -90,7 +90,7 @@ export interface Id1MenuOptions {
   /**
    * Whether to build id1's classic single-player front end (main/singleplayer/load/save/
    * multiplayer/launch_server/help pages, and the pics/sound only they use). Total-conversion
-   * mods that replace the main menu (e.g. hellwave) should pass `false` -- they still get the
+   * mods that replace the main menu should pass `false` -- they still get the
    * shared options/keys/quit/alert pages, which every mod needs.
    */
   readonly classicFrontend?: boolean;
@@ -101,8 +101,8 @@ let sfxMenu2: ReturnType<ClientEngineAPI['LoadSound']> = null!;
 
 // Mutable state for the alert dialog -- updated by the `host.alert` subscriber, read by the
 // page's customDraw/customGetBackButtonAnchor. Composition (no subclassing) means this can't
-// live as fields on a custom MenuPage subclass, so it's module-level instead, matching the
-// pattern hellwave's HUD.ts buy menu already uses for per-frame mutable label state.
+// live as fields on a custom MenuPage subclass, so it's module-level instead, the usual place
+// for per-frame mutable label state of a menu page.
 let currentAlert = { title: '', message: '' };
 
 /**
