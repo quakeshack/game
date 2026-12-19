@@ -147,6 +147,16 @@ void describe('Misc entity port', () => {
     ]);
   });
 
+  void test('LightEntity takes the map key light as its saved light_lev', () => {
+    // The engine renamed the key while parsing the map; now the light class does it, and keeps the saved name.
+    const light = new LightEntity(null, createMockGameAPI());
+
+    light.assignInitialData({ classname: 'light', light: '200', style: '5' });
+
+    assert.equal(light.light_lev, 200);
+    assert.equal(light.style, 5);
+  });
+
   void test('PathCornerEntity only advances idle monsters at their current movetarget', () => {
     const corner = new PathCornerEntity(null, createMockGameAPI()).initializeEntity();
     const otherCorner = new PathCornerEntity(null, createMockGameAPI()).initializeEntity();

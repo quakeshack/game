@@ -1,3 +1,4 @@
+import type { NavigationTeleport } from '../../../shared/GameInterfaces.ts';
 import Vector from '../../../shared/Vector.ts';
 
 import { attn, channel, damage, flags, moveType, solid } from '../Defs.ts';
@@ -415,6 +416,29 @@ export class TeleportTriggerEntity extends BaseTriggerEntity {
     }
 
     touchedByEntity.flags &= ~flags.FL_ONGROUND;
+  }
+
+  /**
+   * Tells the navigation build where this teleporter sends whoever touches it.
+   * @returns The destination, `null` without a target to send anyone to.
+   */
+  navigationTeleport(): NavigationTeleport | null {
+    if (this.target === null) {
+      return null;
+    }
+
+    const target = this.findFirstEntityByFieldAndValue('targetname', this.target);
+
+    if (target === null) {
+      return null;
+    }
+
+    // A player-only teleporter ignores monsters, and one with a targetname only teleports once it was fired, which
+    // a monster can't know: monster paths into either end in front of a trigger that does nothing.
+    return {
+      destination: target.origin.copy(),
+      monsters: (this.spawnflags & TeleportTriggerEntity.FLAG_PLAYER_ONLY) === 0 && this.targetname === null,
+    };
   }
 
   override spawn(): void {
