@@ -39,5 +39,14 @@ their own.
 | client.event-received.11 | 1. damage received, 2. armor lost, 3. attack origin | `DAMAGE_RECEIVED`: damage received. |
 | client.event-received.12 | 1. model, 2. origin, 3. velocity | `EMIT_GIB`: launch a client-only gib. |
 | client.event-received.13 | 1. origin, 2. count | `EMIT_BUBBLES`: release a burst of client-only bubbles. |
+| client.event-received.14 | 1. origin | `EMIT_EXPLOSION`: a rocket or grenade explodes; particles, a light and `weapons/r_exp3.wav`. |
+| client.event-received.15 | 1. origin | `EMIT_TAR_EXPLOSION`: a spawn explodes; its particles and `weapons/r_exp3.wav`. |
+| client.event-received.16 | 1. origin | `EMIT_SPIKE_IMPACT`: a nail hits something; particles, and `weapons/tink1.wav` four times in five, otherwise a ricochet. |
+| client.event-received.17 | 1. origin | `EMIT_SUPERSPIKE_IMPACT`: a super nail hits something; more particles, the same sounds. |
+| client.event-received.18 | 1. origin | `EMIT_GUNSHOT`: a shotgun pellet or a laser hits something; particles, no sound. |
+| client.event-received.19 | 1. origin | `EMIT_WIZARD_SPIKE_IMPACT`: a scrag's spit hits something; particles and `wizard/hit.wav`. |
+| client.event-received.20 | 1. origin | `EMIT_LAVA_SPLASH`: lava splashes up (Chthon). |
+| client.event-received.21 | 1. origin | `EMIT_TELEPORT_SPLASH`: something teleports in. |
+| client.event-received.22 | 1. shooter edict id, 2. model, 3. start, 4. end | `EMIT_BEAM`: a beam of a precached model from an entity, replacing the entity's last one; lasts 0.2 s, so the server sends it again every 0.1 s while it holds. |
 | client.event-received.254 | any | `TEST_EVENT`: a test hook. |
 

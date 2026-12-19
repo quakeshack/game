@@ -49,7 +49,7 @@ function createMonsterFixture<T extends BaseEntity>(MonsterClass: EntityConstruc
     FindAllByFieldAndValue() {
       return [];
     },
-    DispatchTempEntityEvent() {},
+    BroadcastClientEvent() {},
     Lightstyle() {},
     PlayTrack() {},
     eventBus: {

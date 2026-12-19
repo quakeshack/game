@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { createInertGameApi } from '../../../../../test/support/entityMocks.ts';
+import Vector from '../../../../shared/Vector.ts';
+import { createEntityStub, createInertEngineApi, createInertGameApi } from '../../../../../test/support/entityMocks.ts';
 import { statesOf } from '../../../../../test/support/entityStates.ts';
 import { serializableFieldsOf } from '../../../../../test/support/serialization.ts';
 
 await import('../../GameAPI.ts');
 
+const { clientEvent, solid } = await import('../../Defs.ts');
+
 const weaponsModule = await import('../../entity/Weapons.ts');
 
-const { Backpack, Spike } = weaponsModule;
+const { Backpack, Laser, Spike, Superspike } = weaponsModule;
 
 void describe('Weapons projectile helpers', () => {
   void test('registers Backpack ammo and weapon fields through serializer decorators', () => {
@@ -46,4 +49,35 @@ void describe('Weapons projectile helpers', () => {
     assert.ok(!('_damageInflictor' in serialized), '_damageInflictor should not be serialized');
     assert.ok(!('_explosions' in serialized), '_explosions should not be serialized');
   });
+});
+
+void describe('BaseSpike impacts', () => {
+  for (const [Projectile, impactEvent] of [
+    [Spike, clientEvent.EMIT_SPIKE_IMPACT],
+    [Superspike, clientEvent.EMIT_SUPERSPIKE_IMPACT],
+    [Laser, clientEvent.EMIT_GUNSHOT],
+  ] as const) {
+    void test(`a ${Projectile.classname} hitting a wall broadcasts its impact where it hit, after the entity updates`, () => {
+      const events: Array<{ expedited: boolean; eventCode: number; args: unknown[] }> = [];
+      const engine = createInertEngineApi({
+        DeterminePointContents() {
+          return 0;
+        },
+        BroadcastClientEvent(expedited: boolean, eventCode: number, ...args: unknown[]): void {
+          events.push({ expedited, eventCode, args: args.map((arg) => (arg instanceof Vector ? Array.from(arg) : arg)) });
+        },
+      });
+      const projectile = new Projectile(null, createInertGameApi({}, engine)).initializeEntity();
+      const wall = createEntityStub({ solid: solid.SOLID_BSP, takedamage: 0, health: 0, equals: () => false });
+
+      projectile.owner = createEntityStub({ classname: 'player' });
+      projectile.solid = solid.SOLID_BBOX;
+      projectile.origin.setTo(1, 2, 3);
+      projectile.lazyRemove = () => {};
+      projectile.startSound = () => {};
+      projectile.touch(wall);
+
+      assert.deepEqual(events, [{ expedited: false, eventCode: impactEvent, args: [[1, 2, 3]] }]);
+    });
+  }
 });

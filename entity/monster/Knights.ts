@@ -2,7 +2,7 @@ import type { ServerEngineAPI } from '../../../../shared/GameInterfaces.ts';
 
 import Vector from '../../../../shared/Vector.ts';
 
-import { channel, effect, solid, tentType } from '../../Defs.ts';
+import { channel, clientEvent, effect, solid } from '../../Defs.ts';
 import { QuakeEntityAI } from '../../helper/AI.ts';
 import { serializableObject } from '../../helper/MiscHelpers.ts';
 import type BaseEntity from '../BaseEntity.ts';
@@ -322,7 +322,7 @@ export class KnightSpike extends BaseSpike {
   static classname = 'knightspike';
 
   static _damage = 9;
-  static _tentType = tentType.TE_SPIKE;
+  static _impactEvent = clientEvent.EMIT_SPIKE_IMPACT;
   static _model = 'progs/k_spike.mdl';
 
   static override _precache(engineAPI: ServerEngineAPI): void {

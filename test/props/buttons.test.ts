@@ -36,7 +36,7 @@ function createButtonFixture(): { button: TestButton; setModelCalls: string[]; p
     PrecacheSound(sound: string): void {
       precachedSounds.push(sound);
     },
-    DispatchTempEntityEvent() {},
+    BroadcastClientEvent() {},
     eventBus: {
       publish() {},
     },

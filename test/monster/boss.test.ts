@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import Vector from '../../../../shared/Vector.ts';
 import type BaseEntity from '../../entity/BaseEntity.ts';
 import { createEntityStub, createInertEdict, createInertGameApi, createMutableEngineApi, type EntityConstructor, type WithMutableEngine } from '../../../../../test/support/entityMocks.ts';
-import { effect, moveType, solid, tentType } from '../../Defs.ts';
+import { clientEvent, effect, moveType, solid } from '../../Defs.ts';
 
 import { statesOf } from '../../../../../test/support/entityStates.ts';
 
@@ -46,8 +46,7 @@ function createBossFixture<T extends BaseEntity>(MonsterClass: EntityConstructor
     SpawnEntity() {
       return { entity: null };
     },
-    DispatchTempEntityEvent() {},
-    DispatchBeamEvent() {},
+    BroadcastClientEvent() {},
     eventBus: {
       publish() {},
     },
@@ -91,7 +90,6 @@ function createLightningFixture(): WithMutableEngine<InstanceType<typeof EventLi
       return null;
     },
     StartSound() {},
-    DispatchBeamEvent() {},
     ConsoleWarning() {},
     eventBus: {
       publish() {},
@@ -155,7 +153,7 @@ void describe('BossMonster QC fixes', () => {
       stateName = nextState;
       return true;
     });
-    boss.engine.DispatchTempEntityEvent = (eventType: number, origin: Vector) => {
+    boss.engine.BroadcastClientEvent = (_expedited: boolean, eventType: number, origin: Vector) => {
       tempEvents.push({ eventType, origin });
     };
 
@@ -167,7 +165,7 @@ void describe('BossMonster QC fixes', () => {
     // The model gets its geometry only if the solid is set before it: otherwise the risen boss is traced as its box.
     assert.deepEqual(precaches, [{ name: 'progs/boss.mdl', meshCollision: true }]);
     assert.equal(stateName, 'boss_rise1');
-    assert.deepEqual(tempEvents, [{ eventType: tentType.TE_LAVASPLASH, origin: boss.origin }]);
+    assert.deepEqual(tempEvents, [{ eventType: clientEvent.EMIT_LAVA_SPLASH, origin: boss.origin }]);
   });
 
   void test('takeLightningDamage steps through the classic shock states', () => {
@@ -216,7 +214,7 @@ void describe('BossLavaball', () => {
 void describe('EventLightningEntity', () => {
   void test('fires aligned top electrodes and damages the boss once', () => {
     const lightning = createLightningFixture();
-    const beams: Array<{ eventType: number; edictId: number; start: Vector; end: Vector }> = [];
+    const beams: Array<{ eventType: number; edictId: number; model: string; start: Vector; end: Vector }> = [];
     const sounds: string[] = [];
     const activator = createEntityStub({ classname: 'player', origin: new Vector() });
     let damageCalls = 0;
@@ -255,8 +253,8 @@ void describe('EventLightningEntity', () => {
       }
       return null;
     };
-    lightning.engine.DispatchBeamEvent = (eventType: number, edictId: number, start: Vector, end: Vector) => {
-      beams.push({ eventType, edictId, start, end });
+    lightning.engine.BroadcastClientEvent = (_expedited: boolean, eventType: number, edictId: number, model: string, start: Vector, end: Vector) => {
+      beams.push({ eventType, edictId, model, start, end });
     };
     lightning.startSound = (_channel: number, soundName: string) => {
       sounds.push(soundName);
@@ -269,7 +267,8 @@ void describe('EventLightningEntity', () => {
     assert.equal(electrode2.nextthink, -1);
     assert.deepEqual(sounds, ['misc/power.wav']);
     assert.equal(beams.length, 1);
-    assert.equal(beams[0].eventType, tentType.TE_LIGHTNING3);
+    assert.equal(beams[0].eventType, clientEvent.EMIT_BEAM);
+    assert.equal(beams[0].model, 'progs/bolt3.mdl');
     assert.equal(damageCalls, 1);
   });
 });

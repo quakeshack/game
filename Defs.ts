@@ -105,24 +105,6 @@ export enum worldType {
 }
 
 /**
- * Temporary entity types used for client-side transient effects.
- */
-export enum tentType {
-  TE_SPIKE = 0,
-  TE_SUPERSPIKE = 1,
-  TE_GUNSHOT = 2,
-  TE_EXPLOSION = 3,
-  TE_TAREXPLOSION = 4,
-  TE_LIGHTNING1 = 5,
-  TE_LIGHTNING2 = 6,
-  TE_WIZSPIKE = 7,
-  TE_KNIGHTSPIKE = 8,
-  TE_LIGHTNING3 = 9,
-  TE_LAVASPLASH = 10,
-  TE_TELEPORT = 11,
-}
-
-/**
  * Indexed palette colors used by gore and HUD effects.
  */
 export const colors = Object.freeze({
@@ -192,6 +174,24 @@ export enum clientEvent {
   EMIT_GIB = 12,
   /** release a burst of client-only bubbles (origin: Vector, count: number) */
   EMIT_BUBBLES = 13,
+  /** a rocket or grenade explodes, with its light and sound (origin: Vector) */
+  EMIT_EXPLOSION = 14,
+  /** a spawn explodes, with the explosion sound (origin: Vector) */
+  EMIT_TAR_EXPLOSION = 15,
+  /** a nail hits something, with a tink or a ricochet (origin: Vector) */
+  EMIT_SPIKE_IMPACT = 16,
+  /** a super nail hits something, with a tink or a ricochet (origin: Vector) */
+  EMIT_SUPERSPIKE_IMPACT = 17,
+  /** a shotgun pellet or a laser hits something, silently (origin: Vector) */
+  EMIT_GUNSHOT = 18,
+  /** a scrag's spit hits something, with its sound (origin: Vector) */
+  EMIT_WIZARD_SPIKE_IMPACT = 19,
+  /** lava splashes up (origin: Vector) */
+  EMIT_LAVA_SPLASH = 20,
+  /** something teleports in (origin: Vector) */
+  EMIT_TELEPORT_SPLASH = 21,
+  /** a beam (lightning) from an entity, replacing its last one (shooterEdictId: number, model: string, start: Vector, end: Vector) */
+  EMIT_BEAM = 22,
   /** test hook; arbitrary arguments (any...) */
   TEST_EVENT = 254,
 }

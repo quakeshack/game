@@ -40,6 +40,15 @@ export interface Id1ClientEventArguments {
   [clientEvent.DAMAGE_RECEIVED]: [damageReceived: number, armorLost: number, attackOrigin: Vector];
   [clientEvent.EMIT_GIB]: [model: string, origin: Vector, velocity: Vector];
   [clientEvent.EMIT_BUBBLES]: [origin: Vector, count: number];
+  [clientEvent.EMIT_EXPLOSION]: [origin: Vector];
+  [clientEvent.EMIT_TAR_EXPLOSION]: [origin: Vector];
+  [clientEvent.EMIT_SPIKE_IMPACT]: [origin: Vector];
+  [clientEvent.EMIT_SUPERSPIKE_IMPACT]: [origin: Vector];
+  [clientEvent.EMIT_GUNSHOT]: [origin: Vector];
+  [clientEvent.EMIT_WIZARD_SPIKE_IMPACT]: [origin: Vector];
+  [clientEvent.EMIT_LAVA_SPLASH]: [origin: Vector];
+  [clientEvent.EMIT_TELEPORT_SPLASH]: [origin: Vector];
+  [clientEvent.EMIT_BEAM]: [shooterEdictId: number, model: string, start: Vector, end: Vector];
   [clientEvent.TEST_EVENT]: ClientEventValue[];
 }
 

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import Vector from '../../../../shared/Vector.ts';
 import type BaseEntity from '../../entity/BaseEntity.ts';
 import { createEntityStub, createGameTrace, createInertEdict, createInertGameApi, createMutableEngineApi, type EntityConstructor, type WithMutableEngine } from '../../../../../test/support/entityMocks.ts';
+import { clientEvent } from '../../Defs.ts';
 
 import { statesOf } from '../../../../../test/support/entityStates.ts';
 
@@ -34,7 +35,7 @@ function createMonsterFixture<T extends BaseEntity>(MonsterClass: EntityConstruc
     SpawnEntity() {
       return { entity: null };
     },
-    DispatchTempEntityEvent() {},
+    BroadcastClientEvent() {},
     eventBus: {
       publish() {},
     },
@@ -112,8 +113,10 @@ void describe('ShamblerMonsterEntity QC fixes', () => {
       point: new Vector(64, 0, 0),
     });
     // The beam reaches the engine through the shambler's own damage inflictor.
-    shambler.engine.DispatchBeamEvent = () => {
-      beamCalls += 1;
+    shambler.engine.BroadcastClientEvent = (_expedited: boolean, eventCode: clientEvent) => {
+      if (eventCode === clientEvent.EMIT_BEAM) {
+        beamCalls += 1;
+      }
     };
 
     shambler.castLightning();
