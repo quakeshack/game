@@ -638,6 +638,11 @@ export default class Id1Menu {
     });
 
     Menu.RegisterPage('help', helpPage);
+
+    // Lives as long as the page: Quake's default.cfg binds it to F1, and the engine runs it for the sell screen.
+    engineAPI.RegisterCommand('help', (): void => {
+      Menu.Open('help');
+    });
   }
 
   static #buildQuitPage(engineAPI: ClientEngineAPI): void {
