@@ -216,7 +216,7 @@ export class DamageInflictor<T extends BaseEntity = BaseEntity> extends EntityWr
     velocity.add(trace.plane.normal.copy().multiply(2.0)).multiply(40.0);
 
     const origin = trace.point.copy().subtract(direction.copy().multiply(4.0));
-    const traceEntity = trace.entity as BaseEntity | null;
+    const traceEntity = BaseEntity.fromEngine(trace.entity);
 
     if (traceEntity !== null && traceEntity.takedamage) {
       const damageableEntity = traceEntity as DamageHandledEntity;
@@ -293,7 +293,7 @@ export class DamageInflictor<T extends BaseEntity = BaseEntity> extends EntityWr
     // attackerEntity = missile’s owner (e.g. player)
 
     for (const victimEdict of this._engine.FindInRadius(this._entity.origin, damagePoints + 40)) {
-      const victim = victimEdict.entity as BaseEntity | null;
+      const victim = BaseEntity.fromEngine(victimEdict.entity);
 
       if (victim === null || !victim.takedamage) {
         continue;
@@ -321,7 +321,7 @@ export class DamageInflictor<T extends BaseEntity = BaseEntity> extends EntityWr
 
   beamDamage(damagePoints: number, hitPoint: Vector): void {
     for (const victimEdict of this._engine.FindInRadius(this._entity.origin, damagePoints + 40)) {
-      const victim = victimEdict.entity as BaseEntity | null;
+      const victim = BaseEntity.fromEngine(victimEdict.entity);
 
       if (victim === null || !victim.takedamage) {
         continue;
@@ -351,7 +351,7 @@ export class DamageInflictor<T extends BaseEntity = BaseEntity> extends EntityWr
     f.multiply(16.0);
 
     const trace1 = this._entity.traceline(startOrigin, endOrigin, false);
-    const traceEntity1 = trace1.entity as BaseEntity | null;
+    const traceEntity1 = BaseEntity.fromEngine(trace1.entity);
     if (traceEntity1 !== null && traceEntity1.takedamage) {
       this._engine.StartParticles(trace1.point, new Vector(0.0, 0.0, 100.0), colors.SPARK, damagePoints * 4);
       this._entity.damage(traceEntity1, damagePoints);
@@ -363,14 +363,14 @@ export class DamageInflictor<T extends BaseEntity = BaseEntity> extends EntityWr
     }
 
     const trace2 = this._entity.traceline(startOrigin.copy().add(f), endOrigin.copy().add(f), false);
-    const traceEntity2 = trace2.entity as BaseEntity | null;
+    const traceEntity2 = BaseEntity.fromEngine(trace2.entity);
     if (traceEntity2 !== null && !traceEntity2.equals(traceEntity1) && traceEntity2.takedamage) {
       this._engine.StartParticles(trace2.point, new Vector(0.0, 0.0, 100.0), colors.SPARK, damagePoints * 4);
       this._entity.damage(traceEntity2, damagePoints);
     }
 
     const trace3 = this._entity.traceline(startOrigin.copy().subtract(f), endOrigin.copy().subtract(f), false);
-    const traceEntity3 = trace3.entity as BaseEntity | null;
+    const traceEntity3 = BaseEntity.fromEngine(trace3.entity);
     if (traceEntity3 !== null && !traceEntity3.equals(traceEntity1) && !traceEntity3.equals(traceEntity2) && traceEntity3.takedamage) {
       this._engine.StartParticles(trace3.point, new Vector(0.0, 0.0, 100.0), colors.SPARK, damagePoints * 4);
       this._entity.damage(traceEntity3, damagePoints);
@@ -579,7 +579,7 @@ export class DamageHandler<T extends BaseEntity = BaseEntity> extends EntityWrap
     if (entity.movetype === moveType.MOVETYPE_PUSH) {
       const trace = inflictorEntity.tracelineToVector(entity.centerPoint, true);
 
-      if (trace.fraction === 1.0 || entity.equals(trace.entity as BaseEntity | null)) {
+      if (trace.fraction === 1.0 || entity.equals(BaseEntity.fromEngine(trace.entity))) {
         return true;
       }
 
@@ -601,7 +601,7 @@ export class DamageHandler<T extends BaseEntity = BaseEntity> extends EntityWrap
       // Over in vanilla Quake this seems to work?
       // Anyway, added entity checks.
       // UPDATE: I figured it out, it was the botched Edict/Entity check over in the engine, it works now. Though, I’m keeping the check.
-      if (trace.fraction === 1.0 || entity.equals(trace.entity as BaseEntity | null)) {
+      if (trace.fraction === 1.0 || entity.equals(BaseEntity.fromEngine(trace.entity))) {
         return true;
       }
     }
@@ -993,7 +993,7 @@ export class PlayerWeapons extends EntityWrapper<PlayerEntity> {
     }
 
     const origin = trace.point.copy().subtract(forward.copy().multiply(4.0));
-    const traceEntity = trace.entity as BaseEntity | null;
+    const traceEntity = BaseEntity.fromEngine(trace.entity);
 
     const takedamageValue = traceEntity?.takedamage as damage | undefined;
     if (traceEntity !== null && takedamageValue !== damage.DAMAGE_NO) {

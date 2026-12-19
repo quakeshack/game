@@ -258,7 +258,7 @@ An Entity is sitting on top of an Edict. The Entity class will provide logic and
 
 Entities have a `classname` apart from the JavaScript class name. This classname will be used by the editor to place entities into the world.
 
-However, the engine reads from a set of must be defined properties. `BaseEntity` is defining all of them.
+The engine reads and calls a set of members declared by its `ServerEntity` interface (`source/shared/ServerEntity.ts`, re-exported by `GameInterfaces.ts`); `BaseEntity` declares `implements ServerEntity`, so `npm run typecheck` reports drift. `ServerGameAPI.prepareEntity` returns the entity it created and the engine attaches it to the edict. What the engine hands back (`edict.entity`, `trace.entity`, the lookups) is typed as `ServerEntity`: `BaseEntity.fromEngine(...)` narrows it to id1's class.
 
 ### Core Classes
 
@@ -310,7 +310,7 @@ These base classes make it easy to create new entities with common behaviors:
   * Engine will communicate with the game through `ServerGameAPI` calling methods like `ClientConnect` and `ClientDisconnect`, but also with entities directly through methods such as `touch` and `think`.
   * Game will communicate mainly through the `ServerEngineAPI` object which is augmented by lots of methods declared on `BaseEntity`.
 * The contract
-  * The methods and fields the engine relies on are `ServerGameInterface` (server) and `ClientGameInterface` (client) in the engine's `source/shared/GameInterfaces.ts`. `ServerGameAPI` and `ClientGameAPI` declare `implements` on them and `main.ts` asserts `satisfies GameModuleInterface`, so `npm run typecheck` reports any drift. The engine's `docs/game-module-contract.md` has the call order and says who writes which field.
+  * The methods and fields the engine relies on are `ServerGameInterface` (server), `ClientGameInterface` (client) and `ServerEntity` (each server entity) in the engine's `source/shared/GameInterfaces.ts`. `ServerGameAPI`, `ClientGameAPI` and `BaseEntity` declare `implements` on them and `main.ts` asserts `satisfies GameModuleInterface`, so `npm run typecheck` reports any drift. The engine's `docs/game-module-contract.md` has the call order and says who writes which field.
   * Anything not listed there is internal to the game. Map lists and "start a server" entries are not part of the contract: a game's client menus own that data and build their pages from it.
 
 ### Loading the GameModule

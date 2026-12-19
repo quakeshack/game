@@ -14,7 +14,6 @@ import { DamageHandler, PlayerWeapons, weaponConfig, type BackpackPickup, type W
 import { CopyToBodyQue } from './Worldspawn.ts';
 import { serverEvents } from '../Events.ts';
 
-type ButtonState = boolean | number;
 
 interface ModelIndexSet {
   player: number | null;
@@ -191,13 +190,13 @@ $frame axattd1 axattd2 axattd3 axattd4 axattd5 axattd6
   @serializable private _spawnParameters: string | null = null;
 
   /** Attack button state. */
-  @serializable button0: ButtonState = false;
+  @serializable button0 = false;
 
   /** Interact/use button state. */
-  @serializable button1: ButtonState = false;
+  @serializable button1 = false;
 
   /** Jump button state. */
-  @serializable button2: ButtonState = false;
+  @serializable button2 = false;
 
   /** Inventory and carried powerup bits. */
   @serializable items = 0;
@@ -1006,8 +1005,9 @@ $frame axattd1 axattd2 axattd3 axattd4 axattd5 axattd6
     const maxs = new Vector(8.0, 8.0, 8.0);
     const trace = this.engine.Traceline(start, end, false, this.edict!, mins, maxs);
 
-    if (trace.entity) {
-      const tracedEntity = trace.entity as unknown as BaseEntity;
+    const tracedEntity = BaseEntity.fromEngine(trace.entity);
+
+    if (tracedEntity !== null) {
       this.startSound(channel.CHAN_BODY, 'misc/talk.wav');
       this.centerPrint(`${tracedEntity.classname ?? 'unknown'} (edict ${tracedEntity.edictId})`);
       console.debug('tracedEntity:', tracedEntity);
