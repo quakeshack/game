@@ -145,6 +145,12 @@ export interface MockSound {
   play(): void;
 }
 
+/** One call of a `ClientEngineAPI.Effects` primitive, by its name, with what it was given. */
+export interface MockEffectCall {
+  readonly name: string;
+  readonly args: readonly ClientEventValue[];
+}
+
 export interface MockEventBus {
   subscribe(eventName: string, handler: (...args: readonly ClientEventValue[]) => void): () => void;
   publish(eventName: string, ...args: readonly ClientEventValue[]): void;
@@ -201,7 +207,7 @@ export interface MockSpawnedClientEntity {
   spawn(): void;
 }
 
-interface MockClientEngineOverrides extends Partial<Omit<MockClientEngine, 'VID' | 'SCR' | 'CL' | 'Multiplayer' | 'PostProcess'>> {
+interface MockClientEngineOverrides extends Partial<Omit<MockClientEngine, 'VID' | 'SCR' | 'CL' | 'Multiplayer' | 'PostProcess' | 'Effects'>> {
   Multiplayer?: Partial<MockClientEngine['Multiplayer']>;
   PostProcess?: Partial<MockClientEngine['PostProcess']>;
   VID?: Partial<MockVideoState>;
@@ -226,6 +232,8 @@ export interface MockClientEngine {
   postProcessStacks: Array<{ stack: PostProcessStack; options: PostProcessStackOptions | undefined }>;
   postProcessPulses: Array<{ descriptor: PostProcessPulseDescriptor; options: PostProcessPulseOptions | undefined }>;
   rocketTrails: Array<{ start: Vector; end: Vector; type: number }>;
+  effectCalls: MockEffectCall[];
+  soundsAt: Array<{ sound: MockSound; origin: Vector; volume: number; attenuation: number }>;
   spawnedClientEntities: MockSpawnedClientEntity[];
   cvarSets: Array<[string, CvarInput]>;
   appendedConsoleText: string[];
@@ -238,6 +246,7 @@ export interface MockClientEngine {
   LoadBitmapFont(filename: string, config: MockBitmapFontConfig): Promise<MockBitmapFont>;
   LoadSound(name: string): MockSound;
   PlaySound(sound: MockSound): void;
+  PlaySoundAt(sound: MockSound, origin: Vector, volume?: number, attenuation?: number): void;
   RegisterCommand(name: string, handler: CommandHandler): void;
   UnregisterCommand(name: string): void;
   RegisterCvar(name: string, value: string): MockCvar;
@@ -264,6 +273,15 @@ export interface MockClientEngine {
   SV: { active: boolean };
   View: {
     calculateDefault(input: unknown, result: unknown): void;
+  };
+  Effects: {
+    particleBurst(origin: Vector, color: number, count: number): void;
+    explosion(origin: Vector): void;
+    colorExplosion(origin: Vector, colorStart: number, colorLength: number): void;
+    blobExplosion(origin: Vector): void;
+    lavaSplash(origin: Vector): void;
+    teleportSplash(origin: Vector): void;
+    beam(entityNum: number, model: { name: string }, start: Vector, end: Vector): void;
   };
   PostProcess: {
     setStack(stack: PostProcessStack, options?: PostProcessStackOptions): void;
@@ -651,6 +669,8 @@ export function createMockClientEngine(
   const postProcessStacks: Array<{ stack: PostProcessStack; options: PostProcessStackOptions | undefined }> = [];
   const postProcessPulses: Array<{ descriptor: PostProcessPulseDescriptor; options: PostProcessPulseOptions | undefined }> = [];
   const rocketTrails: Array<{ start: Vector; end: Vector; type: number }> = [];
+  const effectCalls: MockEffectCall[] = [];
+  const soundsAt: MockClientEngine['soundsAt'] = [];
   const spawnedClientEntities: MockSpawnedClientEntity[] = [];
   const cvarSets: Array<[string, CvarInput]> = [];
   const appendedConsoleText: string[] = [];
@@ -718,6 +738,8 @@ export function createMockClientEngine(
     postProcessStacks,
     postProcessPulses,
     rocketTrails,
+    effectCalls,
+    soundsAt,
     spawnedClientEntities,
     cvarSets,
     appendedConsoleText,
@@ -749,6 +771,9 @@ export function createMockClientEngine(
     },
     PlaySound(sound: MockSound): void {
       sound.play();
+    },
+    PlaySoundAt(sound: MockSound, origin: Vector, volume = 1.0, attenuation = 1.0): void {
+      soundsAt.push({ sound, origin: origin.copy(), volume, attenuation });
     },
     RegisterCommand(name: string, handler: CommandHandler): void {
       commands.set(name, handler);
@@ -833,6 +858,29 @@ export function createMockClientEngine(
     View: {
       calculateDefault(_input: unknown, result: unknown): void {
         (result as { defaulted?: boolean }).defaulted = true;
+      },
+    },
+    Effects: {
+      particleBurst(origin: Vector, color: number, count: number): void {
+        effectCalls.push({ name: 'particleBurst', args: [origin.copy(), color, count] });
+      },
+      explosion(origin: Vector): void {
+        effectCalls.push({ name: 'explosion', args: [origin.copy()] });
+      },
+      colorExplosion(origin: Vector, colorStart: number, colorLength: number): void {
+        effectCalls.push({ name: 'colorExplosion', args: [origin.copy(), colorStart, colorLength] });
+      },
+      blobExplosion(origin: Vector): void {
+        effectCalls.push({ name: 'blobExplosion', args: [origin.copy()] });
+      },
+      lavaSplash(origin: Vector): void {
+        effectCalls.push({ name: 'lavaSplash', args: [origin.copy()] });
+      },
+      teleportSplash(origin: Vector): void {
+        effectCalls.push({ name: 'teleportSplash', args: [origin.copy()] });
+      },
+      beam(entityNum: number, model: { name: string }, start: Vector, end: Vector): void {
+        effectCalls.push({ name: 'beam', args: [entityNum, model.name, start.copy(), end.copy()] });
       },
     },
     PostProcess: {

@@ -7,6 +7,7 @@ import { clientEvent, clientEventName, decals, effect, items } from '../Defs.ts'
 import { weaponConfig, type WeaponConfigKey } from '../entity/Weapons.ts';
 import { featureFlags } from '../featureFlags.ts';
 import { BubbleClientEdictHandler } from './entity/Bubbles.ts';
+import { EffectEvents } from './EffectEvents.ts';
 import { GibClientEdictHandler } from './entity/Gibs.ts';
 import { Q1HUD, type HUDSaveState } from './HUD.ts';
 import { ServerInfo, type ServerInfoSnapshot } from './Sync.ts';
@@ -91,6 +92,8 @@ export class ClientGameAPI implements ClientGameInterface {
 
   readonly engine: ClientEngineAPI;
   readonly hud: Q1HUD;
+  /** Draws the explosions, impacts, splashes and beams the server sends as client events. */
+  readonly effectEvents: EffectEvents;
 
   protected _newHUD(): Q1HUD {
     return new Q1HUD(this, this.engine);
@@ -105,10 +108,12 @@ export class ClientGameAPI implements ClientGameInterface {
 
     this.hud = this._newHUD();
     this.serverInfo = this._newServerInfo();
+    this.effectEvents = new EffectEvents(engineAPI);
   }
 
   init(): void {
     this.hud.init();
+    this.effectEvents.init();
 
     // listeners are per-connection (`engine.eventBus` is wiped on disconnect), so they are
     // subscribed again from every init()

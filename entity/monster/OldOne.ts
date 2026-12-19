@@ -1,6 +1,6 @@
 import Vector from '../../../../shared/Vector.ts';
 
-import { channel, damage, moveType, solid, tentType } from '../../Defs.ts';
+import { channel, clientEvent, damage, moveType, solid } from '../../Defs.ts';
 import { EntityAI, NoopMonsterAI } from '../../helper/AI.ts';
 import { serializableObject } from '../../helper/MiscHelpers.ts';
 import BaseEntity from '../BaseEntity.ts';
@@ -151,7 +151,7 @@ $frame shake15 shake16 shake17 shake18 shake19 shake20
     origin[1] -= 100;
 
     // Start a teleport splash inside Shub.
-    this.engine.DispatchTempEntityEvent(tentType.TE_TELEPORT, origin);
+    this.engine.BroadcastClientEvent(false, clientEvent.EMIT_TELEPORT_SPLASH, origin);
     this.startSound(channel.CHAN_VOICE, 'misc/r_tele1.wav');
 
     this._scheduleThink(this.game.time + 2, () => {

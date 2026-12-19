@@ -1,6 +1,6 @@
 import Vector from '../../../../shared/Vector.ts';
 
-import { attn, channel, effect, solid, tentType } from '../../Defs.ts';
+import { attn, channel, effect, solid } from '../../Defs.ts';
 import { QuakeEntityAI } from '../../helper/AI.ts';
 import { serializableObject } from '../../helper/MiscHelpers.ts';
 import type BaseEntity from '../BaseEntity.ts';
@@ -326,7 +326,7 @@ $frame death7 death8 death9 death10 death11
     const trace = this.traceline(origin, endPoint, true);
 
     this._damageInflictor.lightningDamage(origin, trace.point, 10);
-    this._damageInflictor.dispatchBeamEvent(tentType.TE_LIGHTNING1, trace.point, origin);
+    this._damageInflictor.dispatchBeamEvent('progs/bolt.mdl', trace.point, origin);
   }
 
   private _lightBolt(): void {

@@ -209,6 +209,7 @@ A couple of things I spotted or I’m unhappy with
 * [X] implement a more lean Sbar/HUD
   * [X] implement intermission, finale etc. screens
 * [X] move more of the effect handling from the engine to the game code
+  * [X] explosions, impacts, splashes and lightning are client events (`clientEvent.EMIT_EXPLOSION` and the rest), drawn by `client/EffectEvents.ts` from the engine's `Effects` primitives; nail impacts tink and ricochet again
 * [X] implement damage effects (red flash)
 * [X] implement powerup effects (quad, invis etc.)
 * [ ] handle things like gibbing, bubbles etc. on the client-side only

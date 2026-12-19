@@ -32,7 +32,7 @@ function createMockGameAPI(overrides: GameOverrides = {}): ReturnType<typeof cre
     SpawnEntity() {
       return null;
     },
-    DispatchTempEntityEvent() {},
+    BroadcastClientEvent() {},
     DeterminePointContents() {
       return 0;
     },

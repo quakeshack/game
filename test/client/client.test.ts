@@ -751,6 +751,17 @@ void describe('id1 client API', () => {
     assert.equal(ClientGameAPI.GetClientEdictHandler('client_bubble'), BubbleClientEdictHandler);
   });
 
+  void test('draws the effects the server sends as client events, from init() on', () => {
+    const engine = createMockClientEngine();
+    const clientGame = new ClientGameAPI(asClientEngineAPI(engine));
+
+    clientGame.init();
+
+    engine.eventBus.publish(clientEventName(clientEvent.EMIT_TELEPORT_SPLASH), new Vector(1, 2, 3));
+
+    assert.deepEqual(engine.effectCalls, [{ name: 'teleportSplash', args: [new Vector(1, 2, 3)] }]);
+  });
+
   void test('resolves the air_bubbles map entity to its client handler', () => {
     assert.equal(ClientGameAPI.GetClientEdictHandler('air_bubbles'), AirBubblesClientEdictHandler);
   });

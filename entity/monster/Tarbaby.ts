@@ -1,6 +1,6 @@
 import Vector from '../../../../shared/Vector.ts';
 
-import { channel, damage, flags, moveType, tentType } from '../../Defs.ts';
+import { channel, clientEvent, damage, flags, moveType } from '../../Defs.ts';
 import { QuakeEntityAI } from '../../helper/AI.ts';
 import { serializableObject, serializable } from '../../helper/MiscHelpers.ts';
 import type BaseEntity from '../BaseEntity.ts';
@@ -168,7 +168,7 @@ $frame exp
       this.origin.subtract(offset);
     }
 
-    this.engine.DispatchTempEntityEvent(tentType.TE_TAREXPLOSION, this.origin.copy());
+    this.engine.BroadcastClientEvent(false, clientEvent.EMIT_TAR_EXPLOSION, this.origin);
     this.remove();
   }
 

@@ -5,7 +5,7 @@ import type Vector from '../../../../shared/Vector.ts';
 import type { ScheduledThinkCallback } from '../../entity/BaseEntity.ts';
 import type { Sub } from '../../entity/Subs.ts';
 import { createInertEdict, createInertGameApi, createMutableEngineApi, createSubStub, type MutableEngineApi } from '../../../../../test/support/entityMocks.ts';
-import { channel, items, solid, tentType, worldType } from '../../Defs.ts';
+import { channel, clientEvent, items, solid, worldType } from '../../Defs.ts';
 import { featureFlags } from '../../featureFlags.ts';
 
 await import('../../GameAPI.ts');
@@ -78,7 +78,7 @@ interface GameOverrides {
  */
 function createMockGameAPI(overrides: GameOverrides = {}): { gameAPI: ReturnType<typeof createInertGameApi>; engine: MutableEngineApi } {
   const engine = createMutableEngineApi({
-    DispatchTempEntityEvent() {},
+    BroadcastClientEvent() {},
     SpawnEntity() {
       return null;
     },
@@ -152,7 +152,7 @@ void describe('Items', () => {
     backpack.startSound = (soundChannel, sfxName) => {
       sounds.push({ soundChannel, sfxName });
     };
-    engine.DispatchTempEntityEvent = (eventType, origin) => {
+    engine.BroadcastClientEvent = (_expedited: boolean, eventType: number, origin: Vector) => {
       tempEvents.push({ eventType, origin: origin.copy() });
     };
 
@@ -170,7 +170,7 @@ void describe('Items', () => {
     assert.equal(backpack.solid, solid.SOLID_TRIGGER);
     assert.deepEqual(sounds, [{ soundChannel: channel.CHAN_VOICE, sfxName: 'items/itembk2.wav' }]);
     assert.equal(tempEvents.length, 1);
-    assert.equal(tempEvents[0].eventType, tentType.TE_TELEPORT);
+    assert.equal(tempEvents[0].eventType, clientEvent.EMIT_TELEPORT_SPLASH);
   });
 
   void test('prefers the super shotgun when a shell pickup makes it usable', () => {

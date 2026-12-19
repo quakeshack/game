@@ -1,6 +1,6 @@
 import Vector from '../../../../shared/Vector.ts';
 
-import { attn, channel, effect, flags, range, solid, tentType } from '../../Defs.ts';
+import { attn, channel, clientEvent, effect, flags, range, solid } from '../../Defs.ts';
 import { ATTACK_STATE, QuakeEntityAI } from '../../helper/AI.ts';
 import { serializableObject, serializable } from '../../helper/MiscHelpers.ts';
 import type BaseEntity from '../BaseEntity.ts';
@@ -11,7 +11,7 @@ import { PlayerEntity } from '../Player.ts';
 export class WizardMissile extends BaseSpike {
   static classname = 'monster_wizard_missile';
   static _damage = 9;
-  static _tentType = tentType.TE_WIZSPIKE;
+  static _impactEvent = clientEvent.EMIT_WIZARD_SPIKE_IMPACT;
   static _model = 'progs/w_spike.mdl';
 }
 

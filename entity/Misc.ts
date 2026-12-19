@@ -3,7 +3,7 @@ import type { ServerEngineAPI } from '../../../shared/GameInterfaces.ts';
 import Vector from '../../../shared/Vector.ts';
 
 import { BubbleClientEdictHandler } from '../client/entity/Bubbles.ts';
-import { attn, channel, colors, damage, effect, moveType, solid, tentType } from '../Defs.ts';
+import { attn, channel, clientEvent, colors, damage, effect, moveType, solid } from '../Defs.ts';
 import { serializableObject, serializable } from '../helper/MiscHelpers.ts';
 import BaseEntity, { isValid } from './BaseEntity.ts';
 import BaseMonster from './monster/BaseMonster.ts';
@@ -619,7 +619,7 @@ export class TeleportEffectEntity extends BaseEntity {
       this._playTeleport();
     });
 
-    this.engine.DispatchTempEntityEvent(tentType.TE_TELEPORT, this.origin);
+    this.engine.BroadcastClientEvent(false, clientEvent.EMIT_TELEPORT_SPLASH, this.origin);
   }
 }
 

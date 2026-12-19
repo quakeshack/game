@@ -1,7 +1,7 @@
 import type { ServerEngineAPI } from '../../../shared/GameInterfaces.ts';
 import Vector, { type DirectionalVectors } from '../../../shared/Vector.ts';
 
-import { attn, channel, clientEvent, colors, content, damage, decals, effect, flags, items, moveType, solid, tentType, waterlevel } from '../Defs.ts';
+import { attn, channel, clientEvent, colors, content, damage, decals, effect, flags, items, moveType, solid, waterlevel } from '../Defs.ts';
 import { featureFlags } from '../featureFlags.ts';
 import { crandom, EntityWrapper, serializableObject, serializable } from '../helper/MiscHelpers.ts';
 import BaseEntity, { type TraceResult, isValid } from './BaseEntity.ts';
@@ -90,23 +90,22 @@ export const weaponConfig = new Map<WeaponConfigKey, WeaponConfigEntry>([
  * Precache shared weapon assets.
  */
 export function Precache(engineAPI: ServerEngineAPI): void {
-  // FIXME: move “use in c code” precache commands back to the engine
   engineAPI.PrecacheSound('weapons/r_exp3.wav'); // new rocket explosion
   engineAPI.PrecacheSound('weapons/rocket1i.wav'); // spike gun
   engineAPI.PrecacheSound('weapons/sgun1.wav');
   engineAPI.PrecacheSound('weapons/guncock.wav'); // player shotgun
-  engineAPI.PrecacheSound('weapons/ric1.wav'); // ricochet (used in c code)
-  engineAPI.PrecacheSound('weapons/ric2.wav'); // ricochet (used in c code)
-  engineAPI.PrecacheSound('weapons/ric3.wav'); // ricochet (used in c code)
+  engineAPI.PrecacheSound('weapons/ric1.wav'); // ricochet, played by the client on nail impacts
+  engineAPI.PrecacheSound('weapons/ric2.wav'); // ricochet, played by the client on nail impacts
+  engineAPI.PrecacheSound('weapons/ric3.wav'); // ricochet, played by the client on nail impacts
   engineAPI.PrecacheSound('weapons/spike2.wav'); // super spikes
-  engineAPI.PrecacheSound('weapons/tink1.wav'); // spikes tink (used in c code)
+  engineAPI.PrecacheSound('weapons/tink1.wav'); // spikes tink, played by the client on nail impacts
   engineAPI.PrecacheSound('weapons/grenade.wav'); // grenade launcher
   engineAPI.PrecacheSound('weapons/shotgn2.wav'); // super shotgun
   engineAPI.PrecacheSound('weapons/lhit.wav'); // lightning
   engineAPI.PrecacheSound('weapons/lstart.wav'); // lightning start
 
-  engineAPI.PrecacheModel('progs/bolt.mdl'); // for lightning gun
-  engineAPI.PrecacheModel('progs/bolt2.mdl'); // for lightning gun
+  engineAPI.PrecacheModel('progs/bolt.mdl'); // the Shambler's lightning, drawn by the client
+  engineAPI.PrecacheModel('progs/bolt2.mdl'); // the lightning gun's beam, drawn by the client
 
   // precache view models
   for (const { viewModel } of weaponConfig.values()) {
@@ -156,7 +155,7 @@ export class Explosions<T extends BaseEntity = BaseEntity> extends EntityWrapper
   becomeExplosion(): void {
     // TODO: actually a client side job, the complete state machine for this
 
-    this._engine.DispatchTempEntityEvent(tentType.TE_EXPLOSION, this._entity.origin);
+    this._engine.BroadcastClientEvent(false, clientEvent.EMIT_EXPLOSION, this._entity.origin);
 
     this._entity.movetype = moveType.MOVETYPE_NONE;
     this._entity.solid = solid.SOLID_NOT; // disables touch handling
@@ -271,21 +270,22 @@ export class DamageInflictor<T extends BaseEntity = BaseEntity> extends EntityWr
    * Emits a gunshot event.
    */
   dispatchGunshotEvent(origin: Vector | null = null): void {
-    this._engine.DispatchTempEntityEvent(tentType.TE_GUNSHOT, origin ?? this._entity.origin);
+    this._engine.BroadcastClientEvent(false, clientEvent.EMIT_GUNSHOT, origin ?? this._entity.origin);
   }
 
   /**
-   * Emits a beam event.
+   * Emits a beam event: a beam of `model` from this entity, replacing its last one on the clients.
+   * @param model A model the server precached, drawn as the segments of the beam.
    */
-  dispatchBeamEvent(beamType: number, endOrigin: Vector, startOrigin: Vector | null = null): void {
+  dispatchBeamEvent(model: string, endOrigin: Vector, startOrigin: Vector | null = null): void {
     const edictId = this._entity.edictId;
 
-    console.assert(edictId !== undefined, 'DispatchBeamEvent requires an edict-backed entity');
+    console.assert(edictId !== undefined, 'dispatchBeamEvent requires an edict-backed entity');
     if (edictId === undefined) {
       return;
     }
 
-    this._engine.DispatchBeamEvent(beamType, edictId, startOrigin ?? this._entity.origin, endOrigin);
+    this._engine.BroadcastClientEvent(false, clientEvent.EMIT_BEAM, edictId, model, startOrigin ?? this._entity.origin, endOrigin);
   }
 
   blastDamage(damagePoints: number, attackerEntity: BaseEntity | null, ignore: BaseEntity | null = null): void {
@@ -820,7 +820,8 @@ export class Missile extends BaseProjectile {
 @serializableObject
 export class BaseSpike extends BaseProjectile {
   static _damage = 0;
-  static _tentType: number | null = null;
+  /** What the clients draw where it hits. */
+  static _impactEvent: clientEvent | null = null;
 
   @serializable speed = 0;
 
@@ -841,12 +842,12 @@ export class BaseSpike extends BaseProjectile {
       this.damage(damageableEntity, ctor._damage, this.owner, hitPoint);
     }
 
-    console.assert(ctor._tentType !== null, 'BaseSpike subclasses must define a temp-entity type');
-    if (ctor._tentType === null) {
+    console.assert(ctor._impactEvent !== null, 'BaseSpike subclasses must define an impact event');
+    if (ctor._impactEvent === null) {
       return;
     }
 
-    this.engine.DispatchTempEntityEvent(ctor._tentType, this.origin);
+    this.engine.BroadcastClientEvent(false, ctor._impactEvent, this.origin);
 
     // delay the remove, the projectile might still be needed for some touch evaluations
     this.lazyRemove();
@@ -870,7 +871,7 @@ export class BaseSpike extends BaseProjectile {
 export class Spike extends BaseSpike {
   static classname = 'weapon_projectile_spike';
   static _damage = 9;
-  static _tentType = tentType.TE_SPIKE;
+  static _impactEvent = clientEvent.EMIT_SPIKE_IMPACT;
   static _model = 'progs/spike.mdl';
 
   override spawn(): void {
@@ -889,7 +890,7 @@ export class Spike extends BaseSpike {
 export class Superspike extends BaseSpike {
   static classname = 'weapon_projectile_superspike';
   static _damage = 18;
-  static _tentType = tentType.TE_SUPERSPIKE;
+  static _impactEvent = clientEvent.EMIT_SUPERSPIKE_IMPACT;
   static _model = 'progs/s_spike.mdl';
 }
 
@@ -897,7 +898,7 @@ export class Superspike extends BaseSpike {
 export class Laser extends BaseSpike {
   static classname = 'weapon_projectile_laser';
   static _damage = 15;
-  static _tentType = tentType.TE_GUNSHOT;
+  static _impactEvent = clientEvent.EMIT_GUNSHOT;
   static _model = 'progs/laser.mdl';
 
   static override _precache(engineAPI: ServerEngineAPI): void {
@@ -1151,7 +1152,7 @@ export class PlayerWeapons extends EntityWrapper<PlayerEntity> {
 
     const trace = this._player.traceline(origin, forward.multiply(600.0).add(origin), true);
 
-    this._damageInflictor.dispatchBeamEvent(tentType.TE_LIGHTNING2, trace.point, origin);
+    this._damageInflictor.dispatchBeamEvent('progs/bolt2.mdl', trace.point, origin);
     this._damageInflictor.lightningDamage(origin, trace.point.add(forward.multiply(4.0 / 600.0)), 30);
 
     this._player._scheduleThink(this._game.time + 0.1, function (this: PlayerEntity): void {
