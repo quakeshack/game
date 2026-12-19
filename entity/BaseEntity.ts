@@ -1,7 +1,6 @@
 /* eslint-disable jsdoc/require-returns, jsdoc/require-yields */
 
-import type { ParsedQC, SerializedData, ServerEdict, ServerEngineAPI } from '../../../shared/GameInterfaces.ts';
-import type { ServerEdict as RuntimeServerEdict } from '../../../engine/server/Edict.ts';
+import type { ClientEdict, ParsedQC, SerializedData, ServerEdict, ServerEngineAPI, ServerEntity } from '../../../shared/GameInterfaces.ts';
 import type { ServerGameAPI } from '../GameAPI.ts';
 import type { Sub } from './Subs.ts';
 import type { DamageHandler } from './Weapons.ts';
@@ -61,7 +60,7 @@ class ScheduledThink {
  * Legacy JS subclasses can still add fields in _declareFields() while the port is in flight.
  */
 @serializableObject
-export default abstract class BaseEntity {
+export default abstract class BaseEntity implements ServerEntity {
   /** The classname of the entity referenced by maps. Must be set. */
   public static classname: string;
 
@@ -569,32 +568,32 @@ export default abstract class BaseEntity {
   }
 
   /**
+   * This game's class of an entity the engine hands back as `ServerEntity` (`edict.entity`, `trace.entity`, the edict
+   * lookups). Every server entity of this game is a `BaseEntity`, so this narrows the type and nothing else; it is the
+   * one place in id1 that does.
+   * @returns The entity, or `null` when there is none.
+   */
+  static fromEngine(entity: ServerEntity | ClientEdict | null): BaseEntity | null {
+    if (entity instanceof BaseEntity) {
+      return entity;
+    }
+
+    console.assert(entity === null, 'the engine hands the server game only its own entities');
+    return null;
+  }
+
+  /**
    * Compare this entity against another entity or edict.
    */
   equals(otherEntity: BaseEntity | ServerEdict | null): boolean {
-    if (this.edict === null) {
+    const candidate = otherEntity instanceof BaseEntity ? otherEntity : BaseEntity.fromEngine(otherEntity?.entity ?? null);
+    const edict = this.edict;
+
+    if (edict === null || candidate === null || candidate.edict === null) {
       return false;
     }
 
-    let candidate: BaseEntity | null = null;
-
-    if (otherEntity instanceof BaseEntity) {
-      candidate = otherEntity;
-    } else if (otherEntity !== null) {
-      if (otherEntity.entity === null) {
-        return false;
-      }
-
-      const entity = otherEntity.entity!;
-      console.assert(entity instanceof BaseEntity, 'ServerEdict.entity must reference a BaseEntity instance');
-      candidate = entity as unknown as BaseEntity;
-    }
-
-    if (candidate === null || candidate.edict === null) {
-      return false;
-    }
-
-    return this.edict!.equals(candidate.edict! as RuntimeServerEdict);
+    return edict.equals(candidate.edict);
   }
 
   /**
@@ -673,7 +672,7 @@ export default abstract class BaseEntity {
    */
   startSound(soundChannel: number, sfxName: string, volume = 1.0, attenuation = attn.ATTN_NORM): void {
     this.engine.PrecacheSound(sfxName);
-    this.engine.StartSound(this.edict! as RuntimeServerEdict, soundChannel, sfxName, volume, attenuation);
+    this.engine.StartSound(this.edict!, soundChannel, sfxName, volume, attenuation);
   }
 
   /**
@@ -802,13 +801,13 @@ export default abstract class BaseEntity {
   findNextEntityByFieldAndValue(field: string, value: string, lastEntity: BaseEntity | null = this, loopSearch = false): BaseEntity | null {
     const lastEntityId = lastEntity?.edictId;
     const edict = this.engine.FindByFieldAndValue(field, value, lastEntityId !== undefined ? lastEntityId + 1 : 0);
-    if (edict === null || edict.entity === null) {
+    const entity = BaseEntity.fromEngine(edict?.entity ?? null);
+
+    if (entity === null) {
       return loopSearch ? this.findFirstEntityByFieldAndValue(field, value) : null;
     }
 
-    const entity = edict.entity!;
-    console.assert(entity instanceof BaseEntity, 'FindByFieldAndValue must return BaseEntity-backed edicts');
-    return entity as unknown as BaseEntity;
+    return entity;
   }
 
   /**
@@ -816,13 +815,7 @@ export default abstract class BaseEntity {
    */
   findFirstEntityByFieldAndValue(field: string, value: string): BaseEntity | null {
     const edict = this.engine.FindByFieldAndValue(field, value);
-    if (edict === null || edict.entity === null) {
-      return null;
-    }
-
-    const entity = edict.entity!;
-    console.assert(entity instanceof BaseEntity, 'FindByFieldAndValue must return BaseEntity-backed edicts');
-    return entity as unknown as BaseEntity;
+    return BaseEntity.fromEngine(edict?.entity ?? null);
   }
 
   /**
@@ -830,13 +823,11 @@ export default abstract class BaseEntity {
    */
   *findAllEntitiesByFieldAndValue(field: string, value: string): IterableIterator<BaseEntity> {
     for (const edict of this.engine.FindAllByFieldAndValue(field, value)) {
-      if (edict.entity === null) {
-        continue;
-      }
+      const entity = BaseEntity.fromEngine(edict.entity);
 
-      const entity = edict.entity!;
-      console.assert(entity instanceof BaseEntity, 'FindAllByFieldAndValue must return BaseEntity-backed edicts');
-      yield entity as unknown as BaseEntity;
+      if (entity !== null) {
+        yield entity;
+      }
     }
   }
 
@@ -844,7 +835,7 @@ export default abstract class BaseEntity {
    * Return the next best client target from the engine helper.
    */
   getNextBestClient(): BaseEntity | null {
-    return (this.edict!.getNextBestClient()?.entity || null) as BaseEntity | null;
+    return BaseEntity.fromEngine(this.edict!.getNextBestClient()?.entity ?? null);
   }
 
   /**
@@ -853,7 +844,7 @@ export default abstract class BaseEntity {
   tracelineToEntity(target: BaseEntity, ignoreMonsters: boolean): TraceResult {
     const start = this.origin.copy().add(this.view_ofs);
     const end = target.origin.copy().add(target.view_ofs);
-    return this.engine.Traceline(start, end, ignoreMonsters, this.edict! as RuntimeServerEdict);
+    return this.engine.Traceline(start, end, ignoreMonsters, this.edict!);
   }
 
   /**
@@ -861,14 +852,14 @@ export default abstract class BaseEntity {
    */
   tracelineToVector(target: Vector, ignoreMonsters: boolean): TraceResult {
     const start = this.origin.copy().add(this.view_ofs);
-    return this.engine.Traceline(start, target, ignoreMonsters, this.edict! as RuntimeServerEdict);
+    return this.engine.Traceline(start, target, ignoreMonsters, this.edict!);
   }
 
   /**
    * Trace between two world-space points.
    */
   traceline(origin: Vector, target: Vector, ignoreMonsters: boolean): TraceResult {
-    return this.engine.Traceline(origin, target, ignoreMonsters, this.edict! as RuntimeServerEdict);
+    return this.engine.Traceline(origin, target, ignoreMonsters, this.edict!);
   }
 
   /**

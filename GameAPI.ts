@@ -67,10 +67,6 @@ interface EngineCvarMap {
   nextmap: Cvar | null;
 }
 
-type MutableServerEdict = Omit<ServerEdict, 'entity'> & {
-  entity: BaseEntity | null;
-};
-
 export const entityClasses: readonly EntityClass[] = [
   WorldspawnEntity,
   BodyqueEntity,
@@ -575,52 +571,47 @@ export class ServerGameAPI implements ServerGameInterface {
     return true;
   }
 
-  prepareEntity(edict: ServerEdict, classname: string, initialData: EdictData = {}): boolean {
+  prepareEntity(edict: ServerEdict, classname: string, initialData: EdictData = {}): BaseEntity | null {
     const entityRegistry = (this.constructor as typeof ServerGameAPI)._entityRegistry;
 
     if (!entityRegistry.has(classname)) {
       this.engine.ConsoleWarning(`ServerGameAPI.prepareEntity: no entity factory for ${classname}!\n`);
       this._missingEntityClassStats[classname] = (this._missingEntityClassStats[classname] || 0) + 1;
-      return false;
+      return null;
     }
 
     if (!this._isPreparingEntityAllowed(classname, initialData)) {
-      return false;
+      return null;
     }
 
     const entityClass = entityRegistry.get(classname);
     if (entityClass === null) {
       this.engine.ConsoleWarning(`ServerGameAPI.prepareEntity: no entity class for ${classname}!\n`);
-      return false;
+      return null;
     }
 
-    let entity: BaseEntity;
-    if (edict.entity !== null && edict.entity.classname === classname) {
-      entity = edict.entity as unknown as BaseEntity;
-    } else {
-      entity = new entityClass(edict, this);
-    }
-
-    const runtimeEdict = edict as unknown as MutableServerEdict;
-    runtimeEdict.entity = entity;
+    const existingEntity = BaseEntity.fromEngine(edict.entity);
+    const entity = existingEntity?.classname === classname ? existingEntity : new entityClass(edict, this);
 
     entity.initializeEntity();
 
     entity.assignInitialData(initialData);
     entity.precacheEntity();
 
-    return true;
+    return entity;
   }
 
   spawnPreparedEntity(edict: ServerEdict): boolean {
-    if (edict.entity === null) {
-      this.engine.ConsoleError('ServerGameAPI.prepareEntity: no entity class instance set!\n');
+    const entity = BaseEntity.fromEngine(edict.entity);
+
+    if (entity === null) {
+      this.engine.ConsoleError('ServerGameAPI.spawnPreparedEntity: no entity class instance set!\n');
       return false;
     }
 
-    this.entityIndex.reindexEntity('classname', null, edict.entity.classname, edict.entity as BaseEntity);
+    this.entityIndex.reindexEntity('classname', null, entity.classname, entity);
 
-    edict.entity.spawn();
+    entity.spawn();
     return true;
   }
 

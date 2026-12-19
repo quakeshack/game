@@ -244,10 +244,10 @@ void describe('ServerGameAPI entity lifecycle', () => {
         initializerReady: 7,
       });
 
-      assert.equal(prepared, true);
-      assert.ok(edict.entity instanceof DeferredInitEntity);
-      assert.equal(edict.entity.precacheObservedValue, 7);
-      assert.equal(edict.entity.constructorValue, 0);
+      assert.ok(prepared instanceof DeferredInitEntity);
+      assert.equal(prepared.precacheObservedValue, 7);
+      assert.equal(prepared.constructorValue, 0);
+      assert.equal(edict.entity, null, 'the engine attaches the entity, not the game');
     } finally {
       ServerGameAPI._entityRegistry = originalRegistry;
       ServerGameAPI._cvars = originalCvars;

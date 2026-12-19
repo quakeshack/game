@@ -198,7 +198,7 @@ export default abstract class BaseMonster extends BaseEntity {
     }
 
     const trace = this.tracelineToEntity(target, false);
-    if (!target.equals(trace.entity as unknown as BaseEntity | null)) {
+    if (!target.equals(BaseEntity.fromEngine(trace.entity))) {
       return null;
     }
     if (trace.contents.inOpen && trace.contents.inWater) {
