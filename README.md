@@ -42,7 +42,7 @@ Use `source/game/tsconfig.vendored.json` as the base config and keep the module'
 }
 ```
 
-If the mod depends on another vendored game repo, add that sibling repo to `include` as well. For example, `hellwave` includes `../id1/**` because its tests and game code build on top of the id1 implementation.
+If the mod depends on another vendored game repo, add that sibling repo to `include` as well. For example, a mod built on top of id1 includes `../id1/**`, because its tests and game code use the id1 implementation.
 
 **File structure:**
 ```
@@ -137,7 +137,7 @@ if (this.game.hasFeature('monsters-dangerous-liquids')) {
 }
 ```
 
-**Enabling extra flags in a mod** — push into the live array early in your mod's entry point (see `hellwave/GameAPI.ts` for a real example):
+**Enabling extra flags in a mod** — push into the live array early in your mod's entry point, before any entity is created:
 
 ```typescript
 import { featureFlags } from '../id1/featureFlags.ts';
@@ -424,7 +424,7 @@ static override _initStates(): void {
 
 #### Registering New Entities
 
-For a mod, extend `ServerGameAPI` and supply a new `_entityRegistry` that spreads the id1 classes and adds your own. See `hellwave/GameAPI.ts` for a complete real-world example:
+For a mod, extend `ServerGameAPI` and supply a new `_entityRegistry` that spreads the id1 classes and adds your own:
 
 ```typescript
 import { entityClasses as id1EntityClasses, ServerGameAPI as id1ServerGameAPI } from '../id1/GameAPI.ts';
