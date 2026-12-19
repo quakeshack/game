@@ -77,6 +77,9 @@ export abstract class BaseItemEntity extends BaseEntity {
   /** Optional nickname. */
   @serializable netname: string | null = null;
 
+  /** Quake's item box: 15 units wider on each horizontal side and none vertically, to grab items off shelves. */
+  override linkPadding: Vector | null = BaseEntity._linkPadding(new Vector(15.0, 15.0, 0.0));
+
   protected override _initComponents(): void {
     this._sub ??= new Sub(this);
   }

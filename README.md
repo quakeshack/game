@@ -93,6 +93,7 @@ Beyond bugfixes and modernizing the architecture, this port introduces several n
   * `correct-ballistic-grenades`: Replaces hard-coded trajectories for Ogre grenades and Zombie gibs. It uses actual physics equations, gravity settings, and travel-time formulas to calculate perfect parabolic arcs towards the target limits.
   * `draw-bullet-hole-decals`: Enables a robust client-side event listener that automatically maps decal sprites (like `gfx/bhole1.png`) to surfaces hit by player bullet/hitscan attacks.
   * `monsters-dangerous-liquids`: Enables monsters to take damage from environmental hazards like lava and slime, similar to how players are affected by them.
+  * `unpadded-link-boxes`: Links entities into the world with their bare boxes. Without it, every entity asks the engine for Quake's padding (`linkPadding`, see `ServerEntity`): 1 unit on every side, and 15 units horizontally for items, which makes them easier to pick up. Must be set before the first entity is created, as it is read when one is constructed.
 
 ### Feature Gates
 
@@ -104,7 +105,8 @@ type FeatureFlag =
   'correct-ballistic-grenades' |
   'correct-touch-grenades' |
   'draw-bullet-hole-decals' |
-  'improved-gib-physics';
+  'improved-gib-physics' |
+  'unpadded-link-boxes';
 ```
 
 The `featureFlags.ts` module exports the live array. Only `'improved-gib-physics'` is on by default:
@@ -116,6 +118,7 @@ export const featureFlags: FeatureFlag[] = [
   // 'correct-touch-grenades',     // grenades disappear on SKY contact
   'improved-gib-physics',
   // 'draw-bullet-hole-decals',    // decal events on bullet impacts
+  // 'unpadded-link-boxes',        // no link padding, no wider item boxes
 ];
 ```
 

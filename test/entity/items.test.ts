@@ -6,6 +6,7 @@ import type { ScheduledThinkCallback } from '../../entity/BaseEntity.ts';
 import type { Sub } from '../../entity/Subs.ts';
 import { createInertEdict, createInertGameApi, createMutableEngineApi, createSubStub, type MutableEngineApi } from '../../../../../test/support/entityMocks.ts';
 import { channel, items, solid, tentType, worldType } from '../../Defs.ts';
+import { featureFlags } from '../../featureFlags.ts';
 
 await import('../../GameAPI.ts');
 
@@ -281,5 +282,41 @@ void describe('Items', () => {
     // SuperDamageEntity never sets its own netname, so the client must fall back to itemNames
     // rather than reporting "You found an empty item."
     assert.equal(netname, null);
+  });
+});
+
+void describe('link padding', () => {
+  /**
+   * @param entity An entity as constructed.
+   * @returns Its link padding as a plain array, `null` for none.
+   */
+  function paddingOf(entity: { linkPadding: Vector | null }): number[] | null {
+    return entity.linkPadding === null ? null : [...entity.linkPadding];
+  }
+
+  void test('asks the engine for Quake\'s boxes: 1 unit around any entity, 15 units horizontally around an item', () => {
+    const game = createInertGameApi();
+
+    assert.deepEqual(paddingOf(new PlayerEntity(null, game)), [1, 1, 1]);
+    assert.deepEqual(paddingOf(new ItemShellsEntity(null, game)), [15, 15, 0]);
+    assert.deepEqual(paddingOf(new BackpackEntity(null, game)), [15, 15, 0]);
+  });
+
+  void test('derives the padding from the class, so a savegame neither stores nor needs it', () => {
+    const shells = new ItemShellsEntity(null, createInertGameApi()).initializeEntity();
+
+    assert.ok(!('linkPadding' in shells.serialize()));
+  });
+
+  void test('asks for no padding at all with the feature flag unpadded-link-boxes, as a mod that wants bare boxes sets it', () => {
+    const game = createInertGameApi();
+    featureFlags.push('unpadded-link-boxes');
+
+    try {
+      assert.equal(paddingOf(new PlayerEntity(null, game)), null);
+      assert.equal(paddingOf(new ItemShellsEntity(null, game)), null);
+    } finally {
+      featureFlags.splice(featureFlags.indexOf('unpadded-link-boxes'), 1);
+    }
   });
 });

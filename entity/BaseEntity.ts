@@ -7,8 +7,9 @@ import type { DamageHandler } from './Weapons.ts';
 
 import Q from '../../../shared/Q.ts';
 import Vector from '../../../shared/Vector.ts';
-import { attn, content, damage, dead, effect, flags, moveType, solid, waterlevel } from '../Defs.ts';
+import { attn, channel, content, damage, dead, effect, flags, moveType, solid, waterlevel } from '../Defs.ts';
 import { serializableObject, serializable, Serializer, type SerializableRecord, indexed } from '../helper/MiscHelpers.ts';
+import { featureFlags } from '../featureFlags.ts';
 
 type ScheduledThinkCallback<T extends BaseEntity = BaseEntity> = (this: T, entity: T) => void;
 type TraceResult = ReturnType<ServerEngineAPI['Traceline']>;
@@ -98,6 +99,13 @@ export default abstract class BaseEntity implements ServerEntity {
   @serializable absmin = new Vector();
   @serializable absmax = new Vector();
   @serializable size = new Vector();
+
+  /**
+   * How much wider the engine makes the absolute box when it links this entity (`ServerEntity.linkPadding`). Quake's
+   * 1 unit on every side: movement stops an epsilon short of a box, so a touch has to reach that far. Derived from the
+   * class, not saved; `null` with the feature flag `unpadded-link-boxes`.
+   */
+  linkPadding: Vector | null = BaseEntity._linkPadding(new Vector(1.0, 1.0, 1.0));
   @serializable velocity = new Vector();
   @serializable avelocity = new Vector();
   @serializable movetype = moveType.MOVETYPE_NONE;
@@ -250,6 +258,14 @@ export default abstract class BaseEntity implements ServerEntity {
    * This will only be called if the entity is placed in the map!
    */
   protected _precache(): void {
+  }
+
+  /**
+   * @param padding The padding Quake gives the entity when it links it.
+   * @returns The padding, or `null` when the game links entities with their bare boxes (`unpadded-link-boxes`).
+   */
+  protected static _linkPadding(padding: Vector): Vector | null {
+    return featureFlags.includes('unpadded-link-boxes') ? null : padding;
   }
 
   /**
@@ -770,6 +786,20 @@ export default abstract class BaseEntity implements ServerEntity {
    * Called when another entity touches this entity.
    */
   touch(_touchedByEntity: BaseEntity, _pushVector: Vector): void {
+  }
+
+  /**
+   * Called by the engine's toss and step physics when this entity falls or moves into a liquid: Quake's splash.
+   */
+  enteringWater(_contents: content): void {
+    this.startSound(channel.CHAN_AUTO, 'misc/h2ohit1.wav');
+  }
+
+  /**
+   * Called by the engine's toss and step physics when this entity comes out of a liquid: the same splash.
+   */
+  leavingWater(_contents: content): void {
+    this.startSound(channel.CHAN_AUTO, 'misc/h2ohit1.wav');
   }
 
   /**
