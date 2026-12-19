@@ -117,6 +117,15 @@ void describe('ServerGameAPI serialization', () => {
   });
 });
 
+void describe('ServerGameAPI.canGive', () => {
+  void test('lets the give cheat hand out items and weapons, and nothing else', () => {
+    // The engine used to check the classname itself; without the hook it gives nothing at all.
+    const gameAPI = new ServerGameAPI(createMockServerEngine());
+
+    assert.deepEqual(['item_shells', 'weapon_rocketlauncher', 'monster_army', 'player'].map((classname) => gameAPI.canGive(classname)), [true, true, false, false]);
+  });
+});
+
 void describe('ServerGameAPI cvar access', () => {
   void test('getters read initialized cvars directly', () => {
     const originalCvars = ServerGameAPI._cvars;

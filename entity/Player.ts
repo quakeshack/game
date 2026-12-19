@@ -359,7 +359,7 @@ $frame axattd1 axattd2 axattd3 axattd4 axattd5 axattd6
     engineAPI.PrecacheSound('misc/water1.wav'); // swimming
     engineAPI.PrecacheSound('misc/water2.wav'); // swimming
 
-    engineAPI.PrecacheModel(this._modelPlayer);
+    engineAPI.PrecacheModel(this._modelPlayer, { playerColors: true });
     engineAPI.PrecacheModel('progs/eyes.mdl');
     engineAPI.PrecacheModel('progs/h_player.mdl');
 

@@ -455,6 +455,14 @@ export class ServerGameAPI implements ServerGameInterface {
   }
 
   /**
+   * The `give` cheat hands out items and weapons, by Quake's classnames (`item_*`, `weapon_*`).
+   * @returns True when the class may be given.
+   */
+  canGive(classname: string): boolean {
+    return classname.startsWith('item_') || classname.startsWith('weapon_');
+  }
+
+  /**
    * Exit deathmatch games upon conditions.
    */
   checkRules(playerEntity: PlayerEntity): void {

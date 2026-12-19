@@ -525,3 +525,5 @@ The server has to run every edict and it will run every edict, when certain cond
 * When a spawned client disconnects, is kicked, or the server shuts down, the server is calling:
   * `ServerGameAPI.ClientDisconnect`
   * It is not called for a client that never finished spawning, nor for a client the engine drops because its connection failed.
+
+* When a player uses the `give` cheat, the server asks `ServerGameAPI.canGive(classname)`: id1 hands out items and weapons (`item_*`, `weapon_*`), nothing else.

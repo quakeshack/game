@@ -218,6 +218,47 @@ void describe('Triggers port', () => {
     assert.equal((player.flags & flags.FL_ONGROUND) === 0, true);
   });
 
+  void describe('TeleportTriggerEntity.navigationTeleport', () => {
+    /**
+     * A teleporter whose target lookup finds a destination at (100, 200, 300), or nothing.
+     * @returns The teleporter.
+     */
+    function createTeleporter(hasDestination: boolean): InstanceType<typeof TeleportTriggerEntity> {
+      const destination = new InfoTeleportDestination(null, createMockGameAPI()).initializeEntity();
+      const teleporter = new TeleportTriggerEntity(null, createMockGameAPI()).initializeEntity();
+
+      destination.origin.setTo(100, 200, 300);
+      teleporter.target = 'tele_dest';
+      teleporter.findFirstEntityByFieldAndValue = () => (hasDestination ? destination : null);
+
+      return teleporter;
+    }
+
+    void test('tells navigation where it sends, and that monsters use it', () => {
+      const teleport = createTeleporter(true).navigationTeleport();
+
+      assert.deepEqual(teleport, { destination: new Vector(100, 200, 300), monsters: true });
+    });
+
+    void test('a player-only teleporter takes no monsters', () => {
+      const teleporter = createTeleporter(true);
+      teleporter.spawnflags = TeleportTriggerEntity.FLAG_PLAYER_ONLY;
+
+      assert.equal(teleporter.navigationTeleport()?.monsters, false);
+    });
+
+    void test('a teleporter that works only once fired takes no monsters, which cannot know it was', () => {
+      const teleporter = createTeleporter(true);
+      teleporter.targetname = 'switched_on_later';
+
+      assert.equal(teleporter.navigationTeleport()?.monsters, false);
+    });
+
+    void test('a teleporter without a destination sends nobody', () => {
+      assert.equal(createTeleporter(false).navigationTeleport(), null);
+    });
+  });
+
   void test('TriggerMonsterjumpEntity applies defaults and launches grounded monsters', () => {
     const entity = new TriggerMonsterjumpEntity(null, createMockGameAPI()).initializeEntity();
     entity.model = '*2';

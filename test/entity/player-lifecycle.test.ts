@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import type { ServerEngineAPI } from '../../../../shared/GameInterfaces.ts';
 import type Vector from '../../../../shared/Vector.ts';
 import type { PlayerEntity as Player } from '../../entity/Player.ts';
 import { createInertEngineApi, createInertGameApi } from '../../../../../test/support/entityMocks.ts';
@@ -298,5 +299,20 @@ void describe('PlayerEntity model', () => {
     const swapped = precache(SkeletalPlayer);
     assert.ok(swapped.includes('progs/player.iqm'));
     assert.ok(!swapped.includes('progs/player.mdl'));
+  });
+
+  void test('the player model is precached as one players wear, so it gets their colors', () => {
+    // The engine used to give the colors to `progs/player.mdl` by name; now only this precache option does.
+    const colored: string[] = [];
+
+    PlayerEntity._precache(createInertEngineApi({
+      PrecacheModel: (name: string, options?: Parameters<ServerEngineAPI['PrecacheModel']>[1]) => {
+        if (options?.playerColors === true) {
+          colored.push(name);
+        }
+      },
+    }));
+
+    assert.deepEqual(colored, ['progs/player.mdl']);
   });
 });

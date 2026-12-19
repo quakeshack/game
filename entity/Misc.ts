@@ -91,8 +91,15 @@ export class ViewthingEntity extends BaseEntity {
 export class BaseLightEntity extends BaseEntity {
   static START_OFF = 1;
 
+  /** The map key `light`, the brightness the light compiler baked. Saved under QuakeC's name for it, which could not be `light`. */
   @serializable light_lev = 0;
   @serializable style = 0;
+
+  override assignInitialData(initialData: Record<string, unknown>): void {
+    const { light, ...otherData } = initialData;
+
+    super.assignInitialData(light === undefined ? initialData : { ...otherData, light_lev: light });
+  }
 
   override use(_usedByEntity: BaseEntity): void {
     if (this.spawnflags & BaseLightEntity.START_OFF) {
