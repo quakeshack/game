@@ -60,7 +60,7 @@ void describe('BaseSpike impacts', () => {
     void test(`a ${Projectile.classname} hitting a wall broadcasts its impact where it hit, after the entity updates`, () => {
       const events: Array<{ expedited: boolean; eventCode: number; args: unknown[] }> = [];
       const engine = createInertEngineApi({
-        DeterminePointContents() {
+        DetermineStaticWorldContents() {
           return 0;
         },
         BroadcastClientEvent(expedited: boolean, eventCode: number, ...args: unknown[]): void {

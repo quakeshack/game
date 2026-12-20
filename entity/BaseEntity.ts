@@ -829,8 +829,7 @@ export default abstract class BaseEntity implements ServerEntity {
    * Find the next entity matching a field/value pair.
    */
   findNextEntityByFieldAndValue(field: string, value: string, lastEntity: BaseEntity | null = this, loopSearch = false): BaseEntity | null {
-    const lastEntityId = lastEntity?.edictId;
-    const edict = this.engine.FindByFieldAndValue(field, value, lastEntityId !== undefined ? lastEntityId + 1 : 0);
+    const edict = this.engine.FindByFieldAndValue(field, value, lastEntity?.edict ?? null);
     const entity = BaseEntity.fromEngine(edict?.entity ?? null);
 
     if (entity === null) {
@@ -852,7 +851,7 @@ export default abstract class BaseEntity implements ServerEntity {
    * Yield all entities matching a field/value pair.
    */
   *findAllEntitiesByFieldAndValue(field: string, value: string): IterableIterator<BaseEntity> {
-    for (const edict of this.engine.FindAllByFieldAndValue(field, value)) {
+    for (const edict of this.engine.IterateByFieldAndValue(field, value)) {
       const entity = BaseEntity.fromEngine(edict.entity);
 
       if (entity !== null) {

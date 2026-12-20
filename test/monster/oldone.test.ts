@@ -46,7 +46,7 @@ function createMonsterFixture<T extends BaseEntity>(MonsterClass: EntityConstruc
     FindByFieldAndValue() {
       return null;
     },
-    FindAllByFieldAndValue() {
+    IterateByFieldAndValue() {
       return [];
     },
     BroadcastClientEvent() {},

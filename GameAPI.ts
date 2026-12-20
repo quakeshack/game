@@ -486,7 +486,7 @@ export class ServerGameAPI implements ServerGameInterface {
 
   _initNextMap(): void {
     const setNextmap = (): void => {
-      if (this.engine.maxplayers === 1) {
+      if (this.engine.maxPlayers === 1) {
         return;
       }
 
@@ -541,7 +541,7 @@ export class ServerGameAPI implements ServerGameInterface {
 
     const playerClassname = PlayerEntity.classname;
     console.assert(typeof playerClassname === 'string', 'PlayerEntity.classname must be defined');
-    for (const player of this.engine.FindAllByFieldAndValue('classname', playerClassname!)) {
+    for (const player of this.engine.IterateByFieldAndValue('classname', playerClassname!)) {
       const playerEntity = player.entity;
       if (!(playerEntity instanceof PlayerEntity)) {
         continue;

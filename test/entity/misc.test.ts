@@ -33,7 +33,7 @@ function createMockGameAPI(overrides: GameOverrides = {}): ReturnType<typeof cre
       return null;
     },
     BroadcastClientEvent() {},
-    DeterminePointContents() {
+    DetermineStaticWorldContents() {
       return 0;
     },
     eventBus: {

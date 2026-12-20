@@ -226,7 +226,7 @@ export class DamageInflictor<T extends BaseEntity = BaseEntity> extends EntityWr
         this._addMultiDamage(traceEntity, damagePoints);
       }
     } else {
-      const pointContents = this._engine.DeterminePointContents(origin) as content;
+      const pointContents = this._engine.DetermineStaticWorldContents(origin) as content;
 
       if (pointContents === content.CONTENT_SKY) {
         return;
@@ -643,7 +643,7 @@ export class BaseProjectile extends BaseEntity {
     // sky swallows any projectile
     // CR: DOES NOT WORK, it’s always CONTENT_EMPTY, also does not work in vanilla Quake
     // UPDATE: IT DOES WORK, it’s the stupid Quake maps having some content info wrong!
-    const pointContents = this.engine.DeterminePointContents(this.origin) as content;
+    const pointContents = this.engine.DetermineStaticWorldContents(this.origin) as content;
     if (pointContents === content.CONTENT_SKY) {
       this.remove();
       return;
@@ -733,7 +733,7 @@ export class Grenade extends BaseProjectile {
     }
 
     // CR: in the original the grenade bounces off and makes a splash sound
-    const pointContents = this.engine.DeterminePointContents(this.origin) as content;
+    const pointContents = this.engine.DetermineStaticWorldContents(this.origin) as content;
     if (pointContents === content.CONTENT_SKY) {
       this.remove();
       return;
@@ -987,7 +987,7 @@ export class PlayerWeapons extends EntityWrapper<PlayerEntity> {
       return;
     }
 
-    const pointContents = this._engine.DeterminePointContents(trace.point) as content;
+    const pointContents = this._engine.DetermineStaticWorldContents(trace.point) as content;
     if (pointContents === content.CONTENT_SKY) {
       // CR: smashing a sky face, ignoring
       return;
