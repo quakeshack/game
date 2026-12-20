@@ -6,7 +6,7 @@ import type { ClientEdict, ClientEventValue } from '../../../../shared/GameInter
 import type { ClientGameAPI as ClientGame, Id1Clientdata } from '../../client/ClientAPI.ts';
 import { asClientEngineAPI, createMockClientEngine, createMockTexture, type MockClientEngine } from './fixtures.ts';
 
-const { clientEvent, clientEventName, effect, items } = await import('../../Defs.ts');
+const { clientEvent, clientEventName, effect, intermissionMode, items } = await import('../../Defs.ts');
 await import('../../GameAPI.ts');
 
 const syncModule = await import('../../client/Sync.ts');
@@ -251,6 +251,28 @@ void describe('id1 client HUD state', () => {
     }
   });
 
+  // id1 starts its intermission with its own client event, not svc.intermission: the engine only takes the whole screen
+  // for it, and refuses to save, when the HUD tells it.
+  void test('its intermission event puts the engine into the map exit intermission, and a new map ends it', () => {
+    const engine = createMockClientEngine();
+
+    Q1HUD.Init(asClientEngineAPI(engine));
+
+    try {
+      const game = createGame(engine, createClientdata());
+      const hud = new Q1HUD(game, asClientEngineAPI(engine));
+
+      hud.init();
+      engine.eventBus.publish(clientEventName(clientEvent.INTERMISSION_START), null, new Vector(), new Vector());
+      assert.equal(engine.Session.intermission, intermissionMode.MAP_EXIT);
+
+      engine.eventBus.publish('server.spawning');
+      assert.equal(engine.Session.intermission, intermissionMode.NONE);
+    } finally {
+      Q1HUD.Shutdown(asClientEngineAPI(engine));
+    }
+  });
+
   void test('draws finale text from center-print during intermission', () => {
     const engine = createMockClientEngine();
 
@@ -263,7 +285,7 @@ void describe('id1 client HUD state', () => {
       hud.init();
       engine.eventBus.publish(clientEventName(clientEvent.INTERMISSION_START), null, new Vector(), new Vector());
       engine.eventBus.publish('client.center-print', 'Rune of Earth');
-      engine.CL.time = 10;
+      engine.Time.local = 10;
 
       hud.draw();
 
@@ -276,18 +298,21 @@ void describe('id1 client HUD state', () => {
 
   void test('draws engine finale text without the legacy Sbar overlay', () => {
     const engine = createMockClientEngine({
-      CL: {
-        gametime: 0,
-        frametime: 0.1,
+      View: {
         entityNum: 1,
-        intermission: true,
-        intermissionState: 2,
-        levelname: 'end',
-        maxclients: 1,
-        time: 0,
-        viewangles: new Vector(),
-        vieworigin: new Vector(),
-        score() {
+        angles: new Vector(),
+        origin: new Vector(),
+      },
+      Time: {
+        game: 0,
+        frame: 0.1,
+        local: 0,
+      },
+      Session: {
+        intermission: 2,
+        levelName: 'end',
+        maxClients: 1,
+        GetScore() {
           return {
             isActive: false,
             frags: 0,
@@ -307,7 +332,7 @@ void describe('id1 client HUD state', () => {
 
       hud.init();
       engine.eventBus.publish('client.center-print', 'The End');
-  engine.CL.time = 10;
+  engine.Time.local = 10;
       hud.draw();
 
       assert.equal(engine.drawPics.some(({ pic }) => pic.name === 'finale'), true);
@@ -320,18 +345,21 @@ void describe('id1 client HUD state', () => {
 
   void test('draws engine cutscene text without the finale banner', () => {
     const engine = createMockClientEngine({
-      CL: {
-        gametime: 0,
-        frametime: 0.1,
+      View: {
         entityNum: 1,
-        intermission: true,
-        intermissionState: 3,
-        levelname: 'end',
-        maxclients: 1,
-        time: 0,
-        viewangles: new Vector(),
-        vieworigin: new Vector(),
-        score() {
+        angles: new Vector(),
+        origin: new Vector(),
+      },
+      Time: {
+        game: 0,
+        frame: 0.1,
+        local: 0,
+      },
+      Session: {
+        intermission: 3,
+        levelName: 'end',
+        maxClients: 1,
+        GetScore() {
           return {
             isActive: false,
             frags: 0,
@@ -351,7 +379,7 @@ void describe('id1 client HUD state', () => {
 
       hud.init();
       engine.eventBus.publish('client.center-print', 'You are in the slipgate complex.');
-  engine.CL.time = 10;
+  engine.Time.local = 10;
       hud.draw();
 
       assert.equal(engine.drawPics.some(({ pic }) => pic.name === 'finale'), false);
@@ -364,24 +392,25 @@ void describe('id1 client HUD state', () => {
 
   void test('does not draw the wide mini multiplayer frag overlay anymore', () => {
     const engine = createMockClientEngine({
-      VID: {
+      Screen: {
         width: 512,
         height: 200,
       },
-      SCR: {
-        viewsize: 100,
-      },
-      CL: {
-        gametime: 0,
-        frametime: 0.1,
+      View: {
+        size: 100,
         entityNum: 2,
-        intermission: false,
-        levelname: 'dm3',
-        maxclients: 3,
-        time: 0,
-        viewangles: new Vector(),
-        vieworigin: new Vector(),
-        score(index: number) {
+        angles: new Vector(),
+        origin: new Vector(),
+      },
+      Time: {
+        game: 0,
+        frame: 0.1,
+        local: 0,
+      },
+      Session: {
+        levelName: 'dm3',
+        maxClients: 3,
+        GetScore(index: number) {
           return [
             { isActive: true, frags: 5, name: 'Ranger', ping: 45, colors: 0x4f },
             { isActive: true, frags: 8, name: 'Player', ping: 20, colors: 0xf4 },
@@ -410,24 +439,25 @@ void describe('id1 client HUD state', () => {
 
   void test('shows chat through the message bag even when the status bar is hidden', () => {
     const engine = createMockClientEngine({
-      VID: {
+      Screen: {
         width: 768,
         height: 200,
       },
-      SCR: {
-        viewsize: 120,
-      },
-      CL: {
-        gametime: 0,
-        frametime: 0.1,
+      View: {
+        size: 120,
         entityNum: 1,
-        intermission: false,
-        levelname: 'dm2',
-        maxclients: 2,
-        time: 0,
-        viewangles: new Vector(),
-        vieworigin: new Vector(),
-        score(index: number) {
+        angles: new Vector(),
+        origin: new Vector(),
+      },
+      Time: {
+        game: 0,
+        frame: 0.1,
+        local: 0,
+      },
+      Session: {
+        levelName: 'dm2',
+        maxClients: 2,
+        GetScore(index: number) {
           return [
             { isActive: true, frags: 4, name: 'Player', ping: 20, colors: 0x4f },
             { isActive: true, frags: 3, name: 'Ranger', ping: 45, colors: 0xf4 },
@@ -483,9 +513,9 @@ void describe('id1 client HUD state', () => {
 
   void test('draws the classic crosshair through the game HUD when enabled', () => {
     const engine = createMockClientEngine({
-      SCR: {
-        viewsize: 100,
-        viewRect: {
+      View: {
+        size: 100,
+        rect: {
           x: 16,
           y: 8,
           width: 288,
@@ -523,9 +553,9 @@ void describe('id1 client HUD state', () => {
 
   void test('does not draw the game-owned crosshair during intermission', () => {
     const engine = createMockClientEngine({
-      SCR: {
-        viewsize: 100,
-        viewRect: {
+      View: {
+        size: 100,
+        rect: {
           x: 0,
           y: 0,
           width: 320,
@@ -575,7 +605,7 @@ void describe('id1 client HUD state', () => {
 
       assert.equal(engine.drawPics.some(({ pic }) => pic.name === 'INVA1_SHOTGUN'), true);
 
-      engine.CL.time = 1.1;
+      engine.Time.local = 1.1;
       engine.drawPics.length = 0;
       hud.draw();
 
@@ -635,20 +665,23 @@ void describe('id1 client API', () => {
   void test('updates the viewmodel and muzzleflash effects during the frame', () => {
     const dlight: Record<string, ClientEventValue> = {};
     const engine = createMockClientEngine({
-      AllocDlight() {
+      AllocateDynamicLight() {
         return dlight;
       },
-      CL: {
-        gametime: 0,
-        frametime: 0.1,
+      View: {
         entityNum: 3,
-        intermission: false,
-        levelname: 'e1m1',
-        maxclients: 1,
-        time: 10,
-        viewangles: new Vector(),
-        vieworigin: new Vector(10, 20, 30),
-        score() {
+        angles: new Vector(),
+        origin: new Vector(10, 20, 30),
+      },
+      Time: {
+        game: 0,
+        frame: 0.1,
+        local: 10,
+      },
+      Session: {
+        levelName: 'e1m1',
+        maxClients: 1,
+        GetScore() {
           return {
             isActive: false,
             frags: 0,
@@ -683,7 +716,7 @@ void describe('id1 client API', () => {
     const weapon = { name: 'viewmodel' } as unknown as ClientEdict;
     const asked: unknown[] = [];
     const engine = createMockClientEngine({
-      AllocDlight() {
+      AllocateDynamicLight() {
         return dlight;
       },
       GetViewmodelEntity: () => weapon,
@@ -759,7 +792,7 @@ void describe('id1 client API', () => {
 
     engine.eventBus.publish(clientEventName(clientEvent.EMIT_TELEPORT_SPLASH), new Vector(1, 2, 3));
 
-    assert.deepEqual(engine.effectCalls, [{ name: 'teleportSplash', args: [new Vector(1, 2, 3)] }]);
+    assert.deepEqual(engine.effectCalls, [{ name: 'TeleportSplash', args: [new Vector(1, 2, 3)] }]);
   });
 
   void test('resolves the air_bubbles map entity to its client handler', () => {
@@ -804,26 +837,26 @@ void describe('id1 HUD center print', () => {
 
   void test('shows what the server printed for the time of scr_centertime, centered, then lets it go', () => {
     const { engine, hud } = createHud();
-    engine.CL.time = 10;
+    engine.Time.local = 10;
 
     engine.eventBus.publish('client.center-print', 'You need the gold key');
     hud.draw();
     assert.ok(drawnText(engine).includes('You need the gold key'));
 
     engine.drawStrings.length = 0;
-    engine.CL.time = 11.9;
+    engine.Time.local = 11.9;
     hud.draw();
     assert.ok(drawnText(engine).includes('You need the gold key'), 'still up before 2 seconds');
 
     engine.drawStrings.length = 0;
-    engine.CL.time = 12.1;
+    engine.Time.local = 12.1;
     hud.draw();
     assert.equal(drawnText(engine).includes('You need the gold key'), false);
   });
 
   void test('wraps at 40 characters and at newlines, as Quake does', () => {
     const { engine, hud } = createHud();
-    engine.CL.time = 1;
+    engine.Time.local = 1;
 
     engine.eventBus.publish('client.center-print', `${'a'.repeat(45)}\nsecond`);
     hud.draw();
@@ -838,10 +871,10 @@ void describe('id1 HUD center print', () => {
     const { engine, hud } = createHud();
     engine.cvarSets.length = 0;
     engine.SetCvar('scr_centertime', '5');
-    engine.CL.time = 1;
+    engine.Time.local = 1;
 
     engine.eventBus.publish('client.center-print', 'hello');
-    engine.CL.time = 5;
+    engine.Time.local = 5;
     hud.draw();
 
     assert.ok(drawnText(engine).includes('hello'));
@@ -849,7 +882,7 @@ void describe('id1 HUD center print', () => {
 
   void test('is cleared by a new level', () => {
     const { engine, hud } = createHud();
-    engine.CL.time = 1;
+    engine.Time.local = 1;
 
     engine.eventBus.publish('client.center-print', 'hello');
     engine.eventBus.publish('server.spawning');
@@ -860,7 +893,7 @@ void describe('id1 HUD center print', () => {
 
   void test('shows an empty print as nothing', () => {
     const { engine, hud } = createHud();
-    engine.CL.time = 1;
+    engine.Time.local = 1;
 
     engine.eventBus.publish('client.center-print', 'hello');
     engine.eventBus.publish('client.center-print', '');
@@ -898,15 +931,15 @@ void describe('id1 HUD pause sign', () => {
 
   void test('shows the sign at twice its size, centered, while the server has the game paused', () => {
     const { engine, hud } = createHud();
-    engine.CL.paused = true;
+    engine.Session.paused = true;
 
     hud.drawOverlay();
 
     const [sign] = pauseDraws(engine);
     assert.ok(sign !== undefined, 'the sign was drawn');
     assert.equal(sign.scale, 2);
-    assert.equal(sign.x, (engine.VID.width - sign.pic.width * 2) / 2);
-    assert.equal(sign.y, (engine.VID.height - 48 - sign.pic.height * 2) / 2);
+    assert.equal(sign.x, (engine.Screen.width - sign.pic.width * 2) / 2);
+    assert.equal(sign.y, (engine.Screen.height - 48 - sign.pic.height * 2) / 2);
   });
 
   void test('shows nothing while the game runs', () => {
@@ -919,7 +952,7 @@ void describe('id1 HUD pause sign', () => {
 
   void test('is switched off by showpause', () => {
     const { engine, hud } = createHud();
-    engine.CL.paused = true;
+    engine.Session.paused = true;
     engine.SetCvar('showpause', '0');
 
     hud.drawOverlay();
@@ -929,7 +962,7 @@ void describe('id1 HUD pause sign', () => {
 
   void test('is not drawn by draw(), which nohud skips', () => {
     const { engine, hud } = createHud();
-    engine.CL.paused = true;
+    engine.Session.paused = true;
 
     hud.draw();
 
@@ -938,8 +971,8 @@ void describe('id1 HUD pause sign', () => {
 
   void test('is not drawn in an intermission', () => {
     const { engine, hud } = createHud();
-    engine.CL.paused = true;
-    engine.CL.intermissionState = 2;
+    engine.Session.paused = true;
+    engine.Session.intermission = intermissionMode.FINALE;
 
     hud.drawOverlay();
 

@@ -57,7 +57,7 @@ export class ColorShifts {
    */
   init(): void {
     for (const channel of Object.values(CHANNELS)) {
-      this.#engine.PostProcess.setStack([], { channel });
+      this.#engine.PostProcess.SetStack([], { channel });
     }
   }
 
@@ -70,7 +70,7 @@ export class ColorShifts {
     this.#powerupShown = false;
 
     for (const channel of Object.values(CHANNELS)) {
-      this.#engine.PostProcess.setStack([], { channel });
+      this.#engine.PostProcess.SetStack([], { channel });
     }
   }
 
@@ -84,7 +84,7 @@ export class ColorShifts {
 
   /**
    * Tints the view by the liquid the eye is in. Contents that have no tint (solid, sky) keep the one before.
-   * @param contents What the eye is in, `engine.CL.viewContents`.
+   * @param contents What the eye is in, `engine.View.contents`.
    */
   liquid(contents: number): void {
     const tint = LIQUID_TINTS.get(contents);
@@ -95,7 +95,7 @@ export class ColorShifts {
 
     this.#liquid = contents;
 
-    this.#engine.PostProcess.setStack(tint[3] > 0
+    this.#engine.PostProcess.SetStack(tint[3] > 0
       ? [{ id: 'color-shift', settings: { color: [tint[0] / 255, tint[1] / 255, tint[2] / 255], alpha: tint[3] / 255 } }]
       : [], { channel: CHANNELS.liquid });
   }
@@ -141,14 +141,14 @@ export class ColorShifts {
     if (color === null) {
       if (this.#powerupShown) {
         this.#powerupShown = false;
-        this.#engine.PostProcess.setStack([], { channel: CHANNELS.powerup });
+        this.#engine.PostProcess.SetStack([], { channel: CHANNELS.powerup });
       }
 
       return;
     }
 
     this.#powerupShown = true;
-    this.#engine.PostProcess.setStack([{ id: 'color-shift', settings: { color, alpha } }], { channel: CHANNELS.powerup });
+    this.#engine.PostProcess.SetStack([{ id: 'color-shift', settings: { color, alpha } }], { channel: CHANNELS.powerup });
   }
 
   /**
@@ -160,7 +160,7 @@ export class ColorShifts {
    * @param decay How fast it falls, in alpha units (0 to 255) per second.
    */
   #pulse(channel: string, key: string, color: Vector, alpha: number, decay: number): void {
-    this.#engine.PostProcess.pulse({
+    this.#engine.PostProcess.Pulse({
       id: 'color-shift',
       key,
       settings: { color, alpha },

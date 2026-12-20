@@ -14,7 +14,7 @@ const { EffectEvents } = await import('../../client/EffectEvents.ts');
  * @returns The mock engine, whose bus the test publishes on.
  */
 function listen(chances: number[] = []): MockClientEngine {
-  const engine = createMockClientEngine({ CL: { time: 10 } });
+  const engine = createMockClientEngine({ Time: { local: 10 } });
   const remaining = [...chances];
 
   new EffectEvents(asClientEngineAPI(engine), () => remaining.shift() ?? 0.5).init();
@@ -59,7 +59,7 @@ void describe('EffectEvents nail impacts', () => {
 
     engine.eventBus.publish(clientEventName(clientEvent.EMIT_SUPERSPIKE_IMPACT), new Vector(1, 2, 3));
 
-    assert.deepEqual(engine.effectCalls, [{ name: 'particleBurst', args: [new Vector(1, 2, 3), 0, 20] }]);
+    assert.deepEqual(engine.effectCalls, [{ name: 'ParticleBurst', args: [new Vector(1, 2, 3), 0, 20] }]);
     assert.deepEqual(soundsPlayedAt(engine), ['weapons/tink1.wav']);
     assert.deepEqual(Array.from(engine.soundsAt[0]!.origin), [1, 2, 3]);
   });
@@ -69,7 +69,7 @@ void describe('EffectEvents nail impacts', () => {
 
     engine.eventBus.publish(clientEventName(clientEvent.EMIT_GUNSHOT), new Vector(1, 2, 3));
 
-    assert.deepEqual(engine.effectCalls, [{ name: 'particleBurst', args: [new Vector(1, 2, 3), 0, 20] }]);
+    assert.deepEqual(engine.effectCalls, [{ name: 'ParticleBurst', args: [new Vector(1, 2, 3), 0, 20] }]);
     assert.deepEqual(soundsPlayedAt(engine), []);
   });
 });
@@ -78,8 +78,10 @@ void describe('EffectEvents explosions', () => {
   void test('a rocket\'s explosion has a light that shrinks for half a second, and its sound', () => {
     const lights: Array<Record<string, unknown>> = [];
     const engine = createMockClientEngine({
-      CL: { time: 10 },
-      AllocDlight(entityId: number) {
+      Time: {
+        local: 10,
+      },
+      AllocateDynamicLight(entityId: number) {
         const light = { entityId };
         lights.push(light);
         return light;
@@ -89,7 +91,7 @@ void describe('EffectEvents explosions', () => {
     new EffectEvents(asClientEngineAPI(engine)).init();
     engine.eventBus.publish(clientEventName(clientEvent.EMIT_EXPLOSION), new Vector(1, 2, 3));
 
-    assert.deepEqual(engine.effectCalls.map(({ name }) => name), ['explosion']);
+    assert.deepEqual(engine.effectCalls.map(({ name }) => name), ['Explosion']);
     assert.deepEqual(lights, [{ entityId: 0, origin: new Vector(1, 2, 3), radius: 350, die: 10.5, decay: 300 }]);
     assert.deepEqual(soundsPlayedAt(engine), ['weapons/r_exp3.wav']);
   });
@@ -99,7 +101,7 @@ void describe('EffectEvents explosions', () => {
 
     engine.eventBus.publish(clientEventName(clientEvent.EMIT_TAR_EXPLOSION), new Vector(1, 2, 3));
 
-    assert.deepEqual(engine.effectCalls.map(({ name }) => name), ['blobExplosion']);
+    assert.deepEqual(engine.effectCalls.map(({ name }) => name), ['BlobExplosion']);
     assert.deepEqual(soundsPlayedAt(engine), ['weapons/r_exp3.wav']);
   });
 });
@@ -110,6 +112,6 @@ void describe('EffectEvents beams', () => {
 
     engine.eventBus.publish(clientEventName(clientEvent.EMIT_BEAM), 7, 'progs/bolt2.mdl', new Vector(0, 0, 0), new Vector(100, 0, 0));
 
-    assert.deepEqual(engine.effectCalls, [{ name: 'beam', args: [7, 'progs/bolt2.mdl', new Vector(0, 0, 0), new Vector(100, 0, 0)] }]);
+    assert.deepEqual(engine.effectCalls, [{ name: 'Beam', args: [7, 'progs/bolt2.mdl', new Vector(0, 0, 0), new Vector(100, 0, 0)] }]);
   });
 });

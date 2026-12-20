@@ -276,7 +276,7 @@ void describe('id1 HUD color shifts', () => {
 
   void test('tints for the liquid the eye is in, from the first frame the eye is in it', () => {
     const { engine, hud } = createHud();
-    engine.CL.viewContents = content.CONTENT_WATER;
+    engine.View.contents = content.CONTENT_WATER;
 
     hud.startFrame();
 
@@ -303,7 +303,7 @@ void describe('id1 HUD color shifts', () => {
 
   void test('takes the tints off when the client disconnects', () => {
     const { engine } = createHud();
-    engine.CL.viewContents = content.CONTENT_LAVA;
+    engine.View.contents = content.CONTENT_LAVA;
 
     engine.eventBus.publish('client.disconnected');
 
