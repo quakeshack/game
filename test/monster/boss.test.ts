@@ -241,7 +241,7 @@ void describe('EventLightningEntity', () => {
       assert.equal(entity, activator);
     };
 
-    lightning.findAllEntitiesByFieldAndValue = function*(fieldName: string, value: unknown) {
+    lightning.iterateAllEntitiesByFieldAndValue = function*(fieldName: string, value: unknown) {
       if (fieldName === 'target' && value === 'lightning') {
         yield electrode1;
         yield electrode2;

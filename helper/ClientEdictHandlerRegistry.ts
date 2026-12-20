@@ -34,7 +34,11 @@ export default class ClientEdictHandlerRegistry {
     return this.#registry.get(classname) ?? null;
   }
 
-  getAll(): IterableIterator<ClientEdictHandlerClass> {
+  /**
+   * Walks the registered client edict handlers in the order they were registered.
+   * @returns A lazy walk over the registry.
+   */
+  iterateAll(): IterableIterator<ClientEdictHandlerClass> {
     return this.#registry.values();
   }
 

@@ -1677,7 +1677,7 @@ $frame axattd1 axattd2 axattd3 axattd4 axattd5 axattd6
   }
 
   _intermissionFindSpot(): IntermissionCameraEntity | BaseEntity {
-    const spots = Array.from(this.findAllEntitiesByFieldAndValue('classname', IntermissionCameraEntity.classname));
+    const spots = Array.from(this.iterateAllEntitiesByFieldAndValue('classname', IntermissionCameraEntity.classname));
 
     if (spots.length > 0) {
       const spot = spots[Math.floor(Math.random() * spots.length)];

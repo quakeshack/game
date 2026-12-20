@@ -73,7 +73,7 @@ void describe('EntityRegistry', () => {
     assert.equal(registry.has('missing_entity'), false);
     assert.equal(registry.get('registered_entity'), RegisteredEntity);
     assert.equal(registry.get('missing_entity'), null);
-    assert.deepEqual([...registry.getAll()], [RegisteredEntity, ServerOnlyEntity]);
+    assert.deepEqual([...registry.iterateAll()], [RegisteredEntity, ServerOnlyEntity]);
   });
 
   void test('runs bootstrap hooks across every registered entity class', () => {
