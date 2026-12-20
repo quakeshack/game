@@ -504,7 +504,7 @@ export class ZombieGibGrenade extends BaseEntity {
 
     // CR: non-Vanilla behavior: if the gib hits the sky, it should be removed
     if (featureFlags.includes('correct-touch-grenades')) {
-      const pointContents = this.engine.DeterminePointContents(this.origin) as content;
+      const pointContents = this.engine.DetermineStaticWorldContents(this.origin) as content;
 
       if (pointContents === content.CONTENT_SKY) {
         this.remove();
