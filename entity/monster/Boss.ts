@@ -360,7 +360,7 @@ export class EventLightningEntity extends BaseEntity {
       return;
     }
 
-    [this._electrode1, this._electrode2] = Array.from(this.findAllEntitiesByFieldAndValue('target', 'lightning'));
+    [this._electrode1, this._electrode2] = Array.from(this.iterateAllEntitiesByFieldAndValue('target', 'lightning'));
 
     if (!(this._electrode1 instanceof DoorEntity) || !(this._electrode2 instanceof DoorEntity)) {
       this.engine.ConsoleWarning('event_lightning: missing electrode doors');

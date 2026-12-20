@@ -121,7 +121,7 @@ function spawnGib(clock: Clock, origin: Vector, velocity: Vector) {
 
     GibClientEdictHandler.spawnGib(asClientEngineAPI(engine), 'progs/gib1.mdl', origin, velocity);
 
-    return { clientEntities, gib: [...clientEntities.getEntities()][0] };
+    return { clientEntities, gib: [...clientEntities.iterateEntities()][0] };
   } finally {
     GameModule.active = previous;
   }
@@ -229,7 +229,7 @@ void describe('GibClientEdictHandler', () => {
           state.model_precache = [undefined, { name: 'progs/gib1.mdl', mins: new Vector(-8, -8, -8), maxs: new Vector(8, 8, 8) }];
           restoredEntities.deserialize(saved);
 
-          const [restored] = [...restoredEntities.getEntities()];
+          const [restored] = [...restoredEntities.iterateEntities()];
           assert.equal(restored.movetype, moveType.MOVETYPE_BOUNCE, 'the saved physics state wins over spawn()');
           assert.equal(restored.onGround, saved[0].onGround);
           assert.deepEqual([...restored.avelocity], saved[0].avelocity);

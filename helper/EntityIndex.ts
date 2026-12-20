@@ -15,7 +15,7 @@ export default class EntityIndex {
   freeEntity(_entity: BaseEntity): void {
   }
 
-  findAllEntitiesByFieldAndValue(_field: string, _value: string): BaseEntity[] {
+  getEntitiesByFieldAndValue(_field: string, _value: string): BaseEntity[] {
     return [];
   }
 }
@@ -74,7 +74,7 @@ export class EntityIndexWIP { // TODO: implement properly, this is a work in pro
     }
   }
 
-  findAllEntitiesByFieldAndValue(field: string, value: string): BaseEntity[] {
+  getEntitiesByFieldAndValue(field: string, value: string): BaseEntity[] {
     const entitySet = this.#index[field]?.get(value);
     return entitySet !== undefined ? Array.from(entitySet) : [];
   }

@@ -19,7 +19,11 @@ export default class EntityRegistry {
     return this.#registry.get(classname) ?? null;
   }
 
-  getAll(): IterableIterator<EntityClass> {
+  /**
+   * Walks the registered entity classes in the order they were registered.
+   * @returns A lazy walk over the registry.
+   */
+  iterateAll(): IterableIterator<EntityClass> {
     return this.#registry.values();
   }
 

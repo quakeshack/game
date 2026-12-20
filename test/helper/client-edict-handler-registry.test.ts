@@ -53,7 +53,7 @@ void describe('ClientEdictHandlerRegistry', () => {
   void test('lists every registered handler', () => {
     const registry = new ClientEdictHandlerRegistry([FirstHandler, SecondHandler]);
 
-    assert.deepEqual([...registry.getAll()], [FirstHandler, SecondHandler]);
+    assert.deepEqual([...registry.iterateAll()], [FirstHandler, SecondHandler]);
   });
 });
 

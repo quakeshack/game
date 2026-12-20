@@ -12,7 +12,7 @@ export class EntityRemover extends BaseEntity {
 
   override use(_usedByEntity: BaseEntity): void {
     // remove all referenced entities with the given targetname
-    for (const entity of this.findAllEntitiesByFieldAndValue('targetname', this.target!)) {
+    for (const entity of this.iterateAllEntitiesByFieldAndValue('targetname', this.target!)) {
       entity.remove();
     }
 

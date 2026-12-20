@@ -1,4 +1,4 @@
-/* eslint-disable jsdoc/require-returns, jsdoc/require-yields */
+/* eslint-disable jsdoc/require-returns */
 
 import type { ClientEdict, ParsedQC, SerializedData, ServerEdict, ServerEngineAPI, ServerEntity } from '../../../shared/GameInterfaces.ts';
 import type { ServerGameAPI } from '../GameAPI.ts';
@@ -848,9 +848,11 @@ export default abstract class BaseEntity implements ServerEntity {
   }
 
   /**
-   * Yield all entities matching a field/value pair.
+   * Walks the entities whose field holds the value. The walk is lazy and sees entities spawned or removed while it
+   * runs: collect it with `Array.from` to act on a fixed list.
+   * @yields Each matching entity.
    */
-  *findAllEntitiesByFieldAndValue(field: string, value: string): IterableIterator<BaseEntity> {
+  *iterateAllEntitiesByFieldAndValue(field: string, value: string): IterableIterator<BaseEntity> {
     for (const edict of this.engine.IterateByFieldAndValue(field, value)) {
       const entity = BaseEntity.fromEngine(edict.entity);
 
