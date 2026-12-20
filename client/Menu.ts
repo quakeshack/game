@@ -1,6 +1,7 @@
 import type { ClientEngineAPI, DiscoveredSession, HostAlertEvent, KeyBindItem, MenuPage, MenuPic, SaveSlotItem } from '../../../shared/GameInterfaces.ts';
 
 import { K } from '../../../shared/Keys.ts';
+import { intermissionMode } from '../Defs.ts';
 
 const MAX_SAVEGAMES = 12;
 
@@ -224,7 +225,7 @@ export default class Id1Menu {
       items: [
         new Action({
           action: () => {
-            if (engineAPI.SV.active) {
+            if (engineAPI.Session.hosting) {
               engineAPI.AppendConsoleText('disconnect\n');
             }
             Menu.ForceClose();
@@ -234,7 +235,7 @@ export default class Id1Menu {
         new Action({ action: () => { Menu.Push('load'); } }),
         new Action({
           action: () => {
-            if (!engineAPI.SV.active || engineAPI.CL.intermission || engineAPI.CL.maxclients !== 1) {
+            if (!engineAPI.Session.hosting || engineAPI.Session.intermission !== intermissionMode.NONE || engineAPI.Session.maxClients !== 1) {
               return;
             }
             Menu.Push('save');
@@ -380,7 +381,7 @@ export default class Id1Menu {
         const color = engineAPI.GetCvar('_cl_color')?.value ?? 0;
         top = oldTop = color >> 4;
         bottom = oldBottom = color & 15;
-        joinAction.label = engineAPI.CL.connected ? 'Accept Changes' : 'Join Game';
+        joinAction.label = engineAPI.Session.connected ? 'Accept Changes' : 'Join Game';
       },
       customDraw: (page) => {
         page.layout?.draw(page.items, page.cursor);
@@ -405,7 +406,7 @@ export default class Id1Menu {
         engineAPI.AppendConsoleText(`color ${top} ${bottom}\n`);
       }
 
-      if (!engineAPI.CL.connected) {
+      if (!engineAPI.Session.connected) {
         Menu.Push('launch_server');
         return;
       }

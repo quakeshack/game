@@ -59,32 +59,32 @@ export class EffectEvents {
       this.#explosion(origin);
     });
     events.subscribe(clientEventName(clientEvent.EMIT_TAR_EXPLOSION), (origin: Vector): void => {
-      this.#engine.Effects.blobExplosion(origin);
+      this.#engine.Effects.BlobExplosion(origin);
       this.#engine.PlaySoundAt(this.#sounds!.explosion, origin);
     });
     events.subscribe(clientEventName(clientEvent.EMIT_SPIKE_IMPACT), (origin: Vector): void => {
-      this.#engine.Effects.particleBurst(origin, IMPACT_COLOR, 10);
+      this.#engine.Effects.ParticleBurst(origin, IMPACT_COLOR, 10);
       this.#playImpactSound(origin);
     });
     events.subscribe(clientEventName(clientEvent.EMIT_SUPERSPIKE_IMPACT), (origin: Vector): void => {
-      this.#engine.Effects.particleBurst(origin, IMPACT_COLOR, 20);
+      this.#engine.Effects.ParticleBurst(origin, IMPACT_COLOR, 20);
       this.#playImpactSound(origin);
     });
     events.subscribe(clientEventName(clientEvent.EMIT_GUNSHOT), (origin: Vector): void => {
-      this.#engine.Effects.particleBurst(origin, IMPACT_COLOR, 20);
+      this.#engine.Effects.ParticleBurst(origin, IMPACT_COLOR, 20);
     });
     events.subscribe(clientEventName(clientEvent.EMIT_WIZARD_SPIKE_IMPACT), (origin: Vector): void => {
-      this.#engine.Effects.particleBurst(origin, WIZARD_SPIT_COLOR, 20);
+      this.#engine.Effects.ParticleBurst(origin, WIZARD_SPIT_COLOR, 20);
       this.#engine.PlaySoundAt(this.#sounds!.wizardHit, origin);
     });
     events.subscribe(clientEventName(clientEvent.EMIT_LAVA_SPLASH), (origin: Vector): void => {
-      this.#engine.Effects.lavaSplash(origin);
+      this.#engine.Effects.LavaSplash(origin);
     });
     events.subscribe(clientEventName(clientEvent.EMIT_TELEPORT_SPLASH), (origin: Vector): void => {
-      this.#engine.Effects.teleportSplash(origin);
+      this.#engine.Effects.TeleportSplash(origin);
     });
     events.subscribe(clientEventName(clientEvent.EMIT_BEAM), (shooterEdictId: number, model: string, start: Vector, end: Vector): void => {
-      this.#engine.Effects.beam(shooterEdictId, this.#engine.ModForName(model), start, end);
+      this.#engine.Effects.Beam(shooterEdictId, this.#engine.GetModel(model), start, end);
     });
   }
 
@@ -92,12 +92,12 @@ export class EffectEvents {
    * A rocket's or a grenade's explosion: the particles, a bright light that shrinks for half a second, the sound.
    */
   #explosion(origin: Vector): void {
-    this.#engine.Effects.explosion(origin);
+    this.#engine.Effects.Explosion(origin);
 
-    const light = this.#engine.AllocDlight(0);
+    const light = this.#engine.AllocateDynamicLight(0);
     light.origin = origin.copy();
     light.radius = 350.0;
-    light.die = this.#engine.CL.time + 0.5;
+    light.die = this.#engine.Time.local + 0.5;
     light.decay = 300.0;
 
     this.#engine.PlaySoundAt(this.#sounds!.explosion, origin);

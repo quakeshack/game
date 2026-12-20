@@ -23,7 +23,7 @@ interface DecalSet {
 
 interface ClientViewmodelConfig {
   visible: boolean;
-  model: ReturnType<ClientEngineAPI['ModForName']> | null;
+  model: ReturnType<ClientEngineAPI['GetModel']> | null;
   frame: number;
 }
 
@@ -222,14 +222,14 @@ export class ClientGameAPI implements ClientGameInterface {
     }
 
     this.viewmodel.visible = true;
-    this.viewmodel.model = this.engine.ModForName(weapon.viewModel);
+    this.viewmodel.model = this.engine.GetModel(weapon.viewModel);
     this.viewmodel.frame = this.clientdata.weaponframe;
   }
 
   protected _updateEffects(): void {
     if ((this.clientdata.effects & effect.EF_MUZZLEFLASH) !== 0) {
-      const dynamicLight = this.engine.AllocDlight(this.engine.CL.entityNum);
-      const origin = this.engine.CL.vieworigin;
+      const dynamicLight = this.engine.AllocateDynamicLight(this.engine.View.entityNum);
+      const origin = this.engine.View.origin;
       const flashOrigin = new Vector();
       const viewmodelEntity = this.viewmodel.visible ? this.engine.GetViewmodelEntity() : null;
 
@@ -237,7 +237,7 @@ export class ClientGameAPI implements ClientGameInterface {
         // a view model with a tag at the muzzle: the light is where the barrel is
         dynamicLight.origin = flashOrigin;
       } else {
-        const forwardVectors = this.engine.CL.viewangles.angleVectors().forward;
+        const forwardVectors = this.engine.View.angles.angleVectors().forward;
         dynamicLight.origin = new Vector(
           origin[0] + 20.0 * forwardVectors[0],
           origin[1] + 20.0 * forwardVectors[1],
@@ -246,7 +246,7 @@ export class ClientGameAPI implements ClientGameInterface {
       }
       dynamicLight.radius = 200.0 + Math.random() * 32.0;
       dynamicLight.minlight = 32.0;
-      dynamicLight.die = this.engine.CL.time + 0.2;
+      dynamicLight.die = this.engine.Time.local + 0.2;
       dynamicLight.color = new Vector(1.0, 0.95, 0.85);
     }
   }

@@ -80,7 +80,7 @@ export class BubbleClientEdictHandler extends BaseClientEdictHandler {
   static spawnBubble(engine: ClientEngineAPI, origin: Vector, delay = 0.0, age = 0.0): void {
     const bubble = engine.SpawnClientEntity(BubbleClientEdictHandler.classname);
 
-    bubble.model = engine.ModForName(BubbleClientEdictHandler.model);
+    bubble.model = engine.GetModel(BubbleClientEdictHandler.model);
     bubble.angles.clear();
 
     if (age > 0.0) {
@@ -117,7 +117,7 @@ export class BubbleClientEdictHandler extends BaseClientEdictHandler {
     const delay = typeof parameters?.delay === 'number' ? parameters.delay : 0.0;
     const age = typeof parameters?.age === 'number' ? parameters.age : 0.0;
 
-    this.#appearTime = this.engine.CL.time + delay;
+    this.#appearTime = this.engine.Time.local + delay;
     this.#dieTime = this.#appearTime + BUBBLE_LIFETIME - age;
     this.#appeared = false;
 
@@ -126,7 +126,7 @@ export class BubbleClientEdictHandler extends BaseClientEdictHandler {
   }
 
   override think(): void {
-    const time = this.engine.CL.time;
+    const time = this.engine.Time.local;
 
     if (time >= this.#dieTime) {
       this.remove();
@@ -149,7 +149,7 @@ export class BubbleClientEdictHandler extends BaseClientEdictHandler {
       this.#nextDriftTime = time + BUBBLE_DRIFT_INTERVAL;
     }
 
-    this.#nextOrigin.set(clientEdict.velocity).multiply(this.engine.CL.frametime).add(clientEdict.origin);
+    this.#nextOrigin.set(clientEdict.velocity).multiply(this.engine.Time.frame).add(clientEdict.origin);
     clientEdict.setOrigin(this.#nextOrigin);
 
     if (time >= this.#nextCheckTime) {
@@ -162,7 +162,7 @@ export class BubbleClientEdictHandler extends BaseClientEdictHandler {
   }
 
   override serialize(): SerializedData {
-    const time = this.engine.CL.time;
+    const time = this.engine.Time.local;
 
     return ClientSerialization.serialize({
       appeared: this.#appeared,
@@ -173,7 +173,7 @@ export class BubbleClientEdictHandler extends BaseClientEdictHandler {
 
   override deserialize(data: SerializedData): void {
     const saved = ClientSerialization.deserialize(data);
-    const time = this.engine.CL.time;
+    const time = this.engine.Time.local;
 
     this.#appeared = saved.appeared as boolean;
     this.#appearTime = time + (saved.appearIn as number);
@@ -226,7 +226,7 @@ export class AirBubblesClientEdictHandler extends BaseClientEdictHandler {
   #nextBubbleTime = 0.0;
 
   override spawn(): void {
-    this.#nextBubbleTime = this.engine.CL.time;
+    this.#nextBubbleTime = this.engine.Time.local;
   }
 
   override think(): void {
@@ -234,7 +234,7 @@ export class AirBubblesClientEdictHandler extends BaseClientEdictHandler {
       return;
     }
 
-    const time = this.engine.CL.time;
+    const time = this.engine.Time.local;
 
     // a bubble that would be dead by now is not worth replaying
     this.#nextBubbleTime = Math.max(this.#nextBubbleTime, time - BUBBLE_LIFETIME);

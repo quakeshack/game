@@ -24,7 +24,7 @@ interface Clock {
 interface WaterEngine {
   probes: number;
   contentsQueries: number;
-  readonly CL: { readonly time: number; readonly frametime: number };
+  readonly Time: { readonly local: number; readonly frame: number };
   DetermineStaticWorldContents(origin: Vector): number;
   Traceline(start: Vector, end: Vector): ReturnType<typeof trace>;
 }
@@ -68,11 +68,11 @@ function createWaterEngine(clock: Clock, { surfaceZ = 1000, ceilingZ = 10000 } =
   const engine: WaterEngine = {
     probes: 0,
     contentsQueries: 0,
-    CL: {
-      get time() {
+    Time: {
+      get local() {
         return clock.time;
       },
-      frametime: FRAMETIME,
+      frame: FRAMETIME,
     },
     DetermineStaticWorldContents(origin: Vector): number {
       engine.contentsQueries += 1;
@@ -312,7 +312,7 @@ void describe('BubbleClientEdictHandler', () => {
           spawned.push(entity);
           return entity;
         },
-        ModForName(name: string): { name: string } {
+        GetModel(name: string): { name: string } {
           return { name };
         },
       };
@@ -349,11 +349,11 @@ void describe('AirBubblesClientEdictHandler', () => {
       const clock = { time: 50 };
       const spawnTimes: number[] = [];
       const engine = {
-        CL: {
-          get time() {
+        Time: {
+          get local() {
             return clock.time;
           },
-          frametime: FRAMETIME,
+          frame: FRAMETIME,
         },
         IsInPVS() {
           return true;
@@ -367,7 +367,7 @@ void describe('AirBubblesClientEdictHandler', () => {
             spawn() {},
           };
         },
-        ModForName(name: string) {
+        GetModel(name: string) {
           return { name };
         },
       };
@@ -404,11 +404,11 @@ void describe('AirBubblesClientEdictHandler', () => {
     function createCullingEngine(clock: Clock, view: { visible: boolean }) {
       const spawned: Array<{ time: number; origin: Vector; parameters: SpawnParameters }> = [];
       const engine = {
-        CL: {
-          get time() {
+        Time: {
+          get local() {
             return clock.time;
           },
-          frametime: FRAMETIME,
+          frame: FRAMETIME,
         },
         IsInPVS() {
           return view.visible;
@@ -427,7 +427,7 @@ void describe('AirBubblesClientEdictHandler', () => {
           };
           return entity;
         },
-        ModForName(name: string) {
+        GetModel(name: string) {
           return { name };
         },
       };
@@ -536,7 +536,7 @@ void describe('AirBubblesClientEdictHandler', () => {
           };
           return entity;
         },
-        ModForName(name: string) {
+        GetModel(name: string) {
           return { name };
         },
       };

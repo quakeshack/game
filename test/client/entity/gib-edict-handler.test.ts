@@ -110,13 +110,13 @@ function spawnGib(clock: Clock, origin: Vector, velocity: Vector) {
   try {
     const clientEntities = new ClientEntities();
     const engine = {
-      CL: {
-        get time() {
+      Time: {
+        get local() {
           return clock.time;
         },
       },
       SpawnClientEntity: (classname: string) => clientEntities.allocateSimulatedEntity(classname),
-      ModForName: (name: string) => ({ name, mins: new Vector(-8, -8, -8), maxs: new Vector(8, 8, 8) }),
+      GetModel: (name: string) => ({ name, mins: new Vector(-8, -8, -8), maxs: new Vector(8, 8, 8) }),
     };
 
     GibClientEdictHandler.spawnGib(asClientEngineAPI(engine), 'progs/gib1.mdl', origin, velocity);
@@ -280,7 +280,7 @@ void describe('GibClientEdictHandler', () => {
           spawnedGib = gib;
           return gib;
         },
-        ModForName(name: string): { name: string } {
+        GetModel(name: string): { name: string } {
           return { name };
         },
       };

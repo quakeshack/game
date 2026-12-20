@@ -4,7 +4,7 @@ import type { ClientDamageEvent, ClientEngineAPI, Cvar, GLTexture } from '../../
 import Q from '../../../shared/Q.ts';
 import Vector from '../../../shared/Vector.ts';
 
-import { clientEvent, clientEventName, colors, items } from '../Defs.ts';
+import { clientEvent, clientEventName, colors, intermissionMode, items } from '../Defs.ts';
 import { weaponConfig, type WeaponConfigKey } from '../entity/Weapons.ts';
 import type { ClientGameAPI } from './ClientAPI.ts';
 import { ColorShifts } from './ColorShifts.ts';
@@ -39,7 +39,7 @@ interface HUDMessage {
   readonly endtime: number;
 }
 
-type HUDScore = ReturnType<ClientEngineAPI['CL']['score']>;
+type HUDScore = ReturnType<ClientEngineAPI['Session']['GetScore']>;
 
 interface HUDScoreEntry {
   readonly score: HUDScore;
@@ -424,7 +424,7 @@ export class MessageBag {
    * Adds a message to the bag.
    */
   addMessage(message: string, duration = 5.0, color = new Vector(1.0, 1.0, 1.0)): void {
-    this._messages.push(new MessageBagMessage(message, color, this._engine.CL.gametime + duration));
+    this._messages.push(new MessageBagMessage(message, color, this._engine.Time.game + duration));
     this._engine.ConsolePrint(`\x03${message}\n`, color); // TODO: have a better system for this
   }
 
@@ -432,7 +432,7 @@ export class MessageBag {
    * Draws messages from the bag. Also removes expired messages.
    */
   drawMessages(): void {
-    const now = this._engine.CL.gametime;
+    const now = this._engine.Time.game;
 
     this._messages = this._messages.filter((message) => message.endtime > now);
 
@@ -460,7 +460,7 @@ export class Q1HUD {
   @serializable protected readonly inventoryFlashStartedAt = new Map<items, number>();
 
   protected damage = {
-    /** time when the last damage was received based on CL.gametime */
+    /** time when the last damage was received in `Time.game` */
     time: -Infinity,
 
     /** attack origin vector */
@@ -511,7 +511,7 @@ export class Q1HUD {
 
   init(): void {
     // make sure the HUD is initialized with the correct viewport size
-    const { width, height } = this.engine.VID;
+    const { width, height } = this.engine.Screen;
     this._viewportResize(width, height);
 
     this.stats = this._newStats();
@@ -549,7 +549,7 @@ export class Q1HUD {
     clientEvents(this.engine).subscribe('cvar.changed', (name: string): void => {
       switch (name) {
         case 'viewsize': {
-          const { width, height } = this.engine.VID;
+          const { width, height } = this.engine.Screen;
           this._viewportResize(width, height);
         }
           break;
@@ -563,7 +563,7 @@ export class Q1HUD {
 
     // damage received
     clientEvents(this.engine).subscribe('client.damage', (clientDamageEvent: ClientDamageEvent): void => {
-      this.damage.time = this.engine.CL.gametime;
+      this.damage.time = this.engine.Time.game;
       this.damage.attackOrigin.set(clientDamageEvent.attackOrigin);
       this.damage.damageReceived += clientDamageEvent.damageReceived;
 
@@ -589,7 +589,7 @@ export class Q1HUD {
         if (pickupItems !== 0) {
           for (const entry of inventory) {
             if ((pickupItems & entry.item) !== 0 && entry.flashIcons.length > 0) {
-              this.inventoryFlashStartedAt.set(entry.item, this.engine.CL.time);
+              this.inventoryFlashStartedAt.set(entry.item, this.engine.Time.local);
             }
           }
         }
@@ -622,9 +622,9 @@ export class Q1HUD {
         this._clearCenterPrint();
         this.intermission.running = true;
         this.intermission.message = message || null;
-        this.intermission.mapCompletedTime = this.engine.CL.gametime;
+        this.intermission.mapCompletedTime = this.engine.Time.game;
 
-        this.engine.CL.intermission = true;
+        this.engine.Session.SetIntermission(intermissionMode.MAP_EXIT);
 
         console.debug('Intermission started:', this.intermission.message, `origin: ${origin}`, `angles:${angles}`);
       },
@@ -632,7 +632,7 @@ export class Q1HUD {
 
     clientEvents(this.engine).subscribe('client.center-print', (message: string): void => {
       this.centerPrint.message = message.length > 0 ? message : null;
-      this.centerPrint.startTime = this.engine.CL.time;
+      this.centerPrint.startTime = this.engine.Time.local;
     });
 
     // chat message
@@ -695,7 +695,7 @@ export class Q1HUD {
     this.intermission.running = false;
     this.intermission.message = null;
     this.intermission.mapCompletedTime = 0;
-    this.engine.CL.intermission = false;
+    this.engine.Session.SetIntermission(intermissionMode.NONE);
   }
 
   /**
@@ -713,7 +713,7 @@ export class Q1HUD {
     let remainingCharacters = Number.POSITIVE_INFINITY;
 
     if (useTypewriter) {
-      remainingCharacters = Math.floor(cvars.printspeed!.value * (this.engine.CL.time - this.centerPrint.startTime));
+      remainingCharacters = Math.floor(cvars.printspeed!.value * (this.engine.Time.local - this.centerPrint.startTime));
     }
 
     for (const line of lines) {
@@ -741,7 +741,7 @@ export class Q1HUD {
    */
   protected _drawStatusBar(): void {
     const clientdata = this.game.clientdata;
-    const isFullscreen = this.engine.SCR.viewsize === 120;
+    const isFullscreen = this.engine.View.size === 120;
 
     if (!isFullscreen) {
       this.sbar.drawPic(0, 0, backgrounds.statusbar);
@@ -851,7 +851,7 @@ export class Q1HUD {
       return null;
     }
 
-    const flashFrame = Math.floor((this.engine.CL.time - flashStartedAt) * 10.0);
+    const flashFrame = Math.floor((this.engine.Time.local - flashStartedAt) * 10.0);
     if (flashFrame >= 10) {
       this.inventoryFlashStartedAt.delete(entry.item);
       return null;
@@ -895,7 +895,7 @@ export class Q1HUD {
       this.overlay.drawString(x + 8, y + 8, monsters, 1.0, secondaryColor);
       this.overlay.drawString(x + 8, y + 16, secrets, 1.0, secondaryColor);
 
-      const time = Q.secsToTime(this.engine.CL.gametime);
+      const time = Q.secsToTime(this.engine.Time.game);
       this.overlay.drawString(this.overlay.width - 8 - 16 * time.length, y + 8, time, 2.0, secondaryColor);
     }
   }
@@ -941,7 +941,7 @@ export class Q1HUD {
    */
   protected _drawPause(): void {
     const pause = labels.pause!;
-    const { width, height } = this.engine.VID;
+    const { width, height } = this.engine.Screen;
 
     this.engine.DrawPic((width - pause.width * 2) / 2, (height - 48 - pause.height * 2) / 2, pause, 2);
   }
@@ -950,7 +950,7 @@ export class Q1HUD {
    * Draw the HUD-owned crosshair using the engine's classic glyph and offsets.
    */
   protected _drawCrosshair(): void {
-    const { x, y, width, height } = this.engine.SCR.viewRect;
+    const { x, y, width, height } = this.engine.View.rect;
 
     // Quake only knows one kind of crosshair: +
     this.engine.DrawString(x + width / 2 + cvars.crossx!.value, y + height / 2 + cvars.crossy!.value, '+');
@@ -965,8 +965,8 @@ export class Q1HUD {
     const monsters = `Monsters: ${this.stats!.monsters_killed} / ${this.stats!.monsters_total}`;
     const secrets = ` Secrets: ${this.stats!.secrets_found} / ${this.stats!.secrets_total}`;
 
-    this.sbar.drawString(8, offsetY + 4, `${monsters.padEnd(19)} ${Q.secsToTime(this.engine.CL.gametime).padStart(18)}`);
-    this.sbar.drawString(8, offsetY + 12, `${secrets.padEnd(19)} ${this.engine.CL.levelname.trim().padStart(18)}`.substring(0, 38));
+    this.sbar.drawString(8, offsetY + 4, `${monsters.padEnd(19)} ${Q.secsToTime(this.engine.Time.game).padStart(18)}`);
+    this.sbar.drawString(8, offsetY + 12, `${secrets.padEnd(19)} ${this.engine.Session.levelName.trim().padStart(18)}`.substring(0, 38));
   }
 
   /**
@@ -976,8 +976,8 @@ export class Q1HUD {
   protected _getSortedScores(): HUDScoreEntry[] {
     const scores: HUDScoreEntry[] = [];
 
-    for (let scoreIndex = 0; scoreIndex < this.engine.CL.maxclients; scoreIndex++) {
-      const score = this.engine.CL.score(scoreIndex);
+    for (let scoreIndex = 0; scoreIndex < this.engine.Session.maxClients; scoreIndex++) {
+      const score = this.engine.Session.GetScore(scoreIndex);
       if (!score.isActive) {
         continue;
       }
@@ -994,11 +994,11 @@ export class Q1HUD {
    * Draws what stays on the screen with `nohud` set: the pause sign, outside of an intermission.
    */
   drawOverlay(): void {
-    if (this.intermission.running || this.engine.CL.intermissionState !== 0) {
+    if (this.intermission.running || this.engine.Session.intermission !== intermissionMode.NONE) {
       return;
     }
 
-    if (this.engine.CL.paused && cvars.showpause!.value !== 0) {
+    if (this.engine.Session.paused && cvars.showpause!.value !== 0) {
       this._drawPause();
     }
   }
@@ -1007,7 +1007,7 @@ export class Q1HUD {
     const shouldShowScoreboard = this._showScoreboard || this.game.clientdata.health <= 0;
 
     if (this.intermission.running) {
-      if (this.engine.CL.maxclients > 1) {
+      if (this.engine.Session.maxClients > 1) {
         this._drawScoreboard();
       } else {
         this._drawIntermission();
@@ -1015,14 +1015,14 @@ export class Q1HUD {
       return;
     }
 
-    if (this.engine.CL.intermissionState === 2) {
+    if (this.engine.Session.intermission === intermissionMode.FINALE) {
       if (this.centerPrint.message !== null) {
         this._drawIntermissionText(this.centerPrint.message, true);
       }
       return;
     }
 
-    if (this.engine.CL.intermissionState === 3) {
+    if (this.engine.Session.intermission === intermissionMode.CUTSCENE) {
       if (this.centerPrint.message !== null) {
         this._drawIntermissionText(this.centerPrint.message, true, false);
       }
@@ -1033,10 +1033,10 @@ export class Q1HUD {
       this._drawCrosshair();
     }
 
-    const { viewsize } = this.engine.SCR;
+    const viewsize = this.engine.View.size;
 
     if (shouldShowScoreboard) {
-      if (this.engine.CL.maxclients > 1) {
+      if (this.engine.Session.maxClients > 1) {
         this._drawScoreboard();
 
         if (viewsize > 100) {
@@ -1056,7 +1056,7 @@ export class Q1HUD {
     this._drawStatusBar();
 
     // what the server printed in the middle of the screen, for a moment
-    if (this.centerPrint.message !== null && (this.engine.CL.time - this.centerPrint.startTime) < cvars.centertime!.value) {
+    if (this.centerPrint.message !== null && (this.engine.Time.local - this.centerPrint.startTime) < cvars.centertime!.value) {
       this._drawIntermissionText(this.centerPrint.message, false, false);
     }
 
@@ -1096,11 +1096,11 @@ export class Q1HUD {
   }
 
   startFrame(): void {
-    this.colorShifts.frame(this.engine.CL.frametime);
-    this.colorShifts.liquid(this.engine.CL.viewContents);
+    this.colorShifts.frame(this.engine.Time.frame);
+    this.colorShifts.liquid(this.engine.View.contents);
 
     if (this.damage.damageReceived > 0) {
-      this.damage.damageReceived -= this.engine.CL.frametime * 25; // decrease damage over time
+      this.damage.damageReceived -= this.engine.Time.frame * 25; // decrease damage over time
 
       if (this.damage.damageReceived < 0) {
         this.damage.damageReceived = 0;
@@ -1153,7 +1153,7 @@ export class Q1HUD {
     this.sbar.offsets[1] = Math.floor(height - this.sbar.height);
 
     /** making sure we vertically center the box within the view height, not the full height */
-    const viewHeight = height - Math.floor((20 - Math.max(0, this.engine.SCR.viewsize - 100)) * 2.4);
+    const viewHeight = height - Math.floor((20 - Math.max(0, this.engine.View.size - 100)) * 2.4);
 
     this.overlay.offsets[0] = Math.floor((width - this.overlay.width) / 2);
     this.overlay.offsets[1] = Math.floor((viewHeight - this.overlay.height) / 2);
