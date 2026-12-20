@@ -654,7 +654,6 @@ export class ServerGameAPI implements ServerGameInterface {
     const cvars = (this.constructor as typeof ServerGameAPI)._cvars;
     const coop = cvars.coop!;
     const deathmatch = cvars.deathmatch!;
-    const skill = cvars.skill!;
 
     this.mapname = mapname;
     this.serverflags = serverflags;
@@ -663,8 +662,6 @@ export class ServerGameAPI implements ServerGameInterface {
       coop.set(true);
       deathmatch.set(false);
     }
-
-    skill.set(Math.max(0, Math.min(3, Math.floor(skill.value))));
 
     this.stats.subscribeToEvents();
     this._precacheResources();
@@ -697,7 +694,7 @@ export class ServerGameAPI implements ServerGameInterface {
     cvars.fraglimit = serverEngineAPI.RegisterCvar('fraglimit', '0');
     cvars.timelimit = serverEngineAPI.RegisterCvar('timelimit', '0');
     cvars.noexit = serverEngineAPI.RegisterCvar('noexit', '0');
-    cvars.skill = serverEngineAPI.RegisterCvar('skill', '1');
+    cvars.skill = serverEngineAPI.RegisterCvar('skill', '1', 0, null, { min: 0, max: 3, integer: true });
     cvars.deathmatch = serverEngineAPI.RegisterCvar('deathmatch', '0');
     cvars.coop = serverEngineAPI.RegisterCvar('coop', '0');
 

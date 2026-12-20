@@ -1,5 +1,5 @@
 import type { ClientEngineAPI } from '../../../../engine/client/ClientEngineAPI.ts';
-import type { ClientEdict, ClientEventValue, PostProcessPulseDescriptor, PostProcessPulseOptions, PostProcessStack, PostProcessStackOptions } from '../../../../shared/GameInterfaces.ts';
+import type { ClientEdict, ClientEventValue, CvarOptions, PostProcessPulseDescriptor, PostProcessPulseOptions, PostProcessStack, PostProcessStackOptions } from '../../../../shared/GameInterfaces.ts';
 
 import Vector from '../../../../shared/Vector.ts';
 
@@ -105,6 +105,12 @@ interface MockCvar {
   name: string;
   string: string;
   value: number;
+  /** Lower end of the declared range (`RegisterCvar`'s options), `null` when there is none. */
+  min: number | null;
+  /** Upper end of the declared range, `null` when there is none. */
+  max: number | null;
+  /** The value waiting for the next map; the mock never latches, a test sets it. */
+  pending: string | null;
   set(value: CvarInput): MockCvar;
   free(): void;
 }
@@ -249,7 +255,7 @@ export interface MockClientEngine {
   PlaySoundAt(sound: MockSound, origin: Vector, volume?: number, attenuation?: number): void;
   RegisterCommand(name: string, handler: CommandHandler): void;
   UnregisterCommand(name: string): void;
-  RegisterCvar(name: string, value: string): MockCvar;
+  RegisterCvar(name: string, value: string, flags?: number, description?: string | null, options?: CvarOptions): MockCvar;
   GetCvar(name: string): MockCvar;
   SetCvar(name: string, value: string): MockCvar;
   ConsoleDebug(message: string): void;
@@ -710,6 +716,9 @@ export function createMockClientEngine(
       name,
       string: normalizeCvarString(initialValue),
       value: normalizeCvarNumber(initialValue),
+      min: null,
+      max: null,
+      pending: null,
       set(value: CvarInput): MockCvar {
         this.string = normalizeCvarString(value);
         this.value = normalizeCvarNumber(value);
@@ -781,8 +790,13 @@ export function createMockClientEngine(
     UnregisterCommand(name: string): void {
       commands.delete(name);
     },
-    RegisterCvar(name: string, value: string): MockCvar {
-      return getOrCreateCvar(name, value);
+    RegisterCvar(name: string, value: string, _flags = 0, _description: string | null = null, options: CvarOptions = {}): MockCvar {
+      const cvar = getOrCreateCvar(name, value);
+
+      cvar.min = options.min ?? null;
+      cvar.max = options.max ?? null;
+
+      return cvar;
     },
     GetCvar(name: string): MockCvar {
       return getOrCreateCvar(name, '0');

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import type Cvar from '../../../../engine/common/Cvar.ts';
+import Cvar from '../../../../engine/common/Cvar.ts';
+import type { CvarOptions } from '../../../../shared/GameInterfaces.ts';
 import type { ServerEdict } from '../../../../engine/server/Edict.ts';
 import type EntityRegistry from '../../helper/Registry.ts';
 import { createInertEdict, createInertEngineApi } from '../../../../../test/support/entityMocks.ts';
@@ -153,7 +154,7 @@ void describe('ServerGameAPI cvar access', () => {
     }
   });
 
-  void test('init normalizes guaranteed cvars in place', () => {
+  void test('init lets coop win over deathmatch', () => {
     const originalCvars = ServerGameAPI._cvars;
     let subscribedToEvents = false;
     let precachedResources = false;
@@ -163,7 +164,6 @@ void describe('ServerGameAPI cvar access', () => {
       const cvars = createStaticCvars({
         coop: createMutableCvarStub(1),
         deathmatch: createMutableCvarStub(1),
-        skill: createMutableCvarStub(9),
       });
       ServerGameAPI._cvars = cvars;
 
@@ -189,12 +189,39 @@ void describe('ServerGameAPI cvar access', () => {
       assert.equal(gameAPI.serverflags, 7);
       assert.equal(cvars.coop.value, 1);
       assert.equal(cvars.deathmatch.value, 0);
-      assert.equal(cvars.skill.value, 3);
       assert.equal(subscribedToEvents, true);
       assert.equal(precachedResources, true);
       assert.equal(initializedNextMap, true);
     } finally {
       ServerGameAPI._cvars = originalCvars;
+    }
+  });
+});
+
+void describe('ServerGameAPI.Init', () => {
+  void test('skill keeps to the four levels whoever sets it, without waiting for a map', () => {
+    // init() used to clamp skill at map start only, so a typed "skill 7" read as 7 until the next map.
+    const originalCvars = ServerGameAPI._cvars;
+    const originalRegistry = ServerGameAPI._entityRegistry;
+
+    try {
+      ServerGameAPI._cvars = createStaticCvars();
+      // Init hands the registry the engine as well; the entities are not what this test is about.
+      ServerGameAPI._entityRegistry = { initializeAll() {} } as unknown as EntityRegistry;
+
+      ServerGameAPI.Init(createInertEngineApi({
+        RegisterCvar(name: string, value: string, flags = 0, description: string | null = null, options: CvarOptions = {}): Cvar {
+          return new Cvar(name, value, flags, description, options);
+        },
+      }));
+
+      const skill = ServerGameAPI._cvars.skill!;
+
+      assert.deepEqual(['7', '-1', '2.9'].map((value) => skill.set(value).string), ['3', '0', '2']);
+    } finally {
+      ServerGameAPI.Shutdown();
+      ServerGameAPI._cvars = originalCvars;
+      ServerGameAPI._entityRegistry = originalRegistry;
     }
   });
 });
