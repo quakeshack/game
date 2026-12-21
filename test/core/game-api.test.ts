@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 
 import Cvar from '../../../../engine/common/Cvar.ts';
 import type { CvarOptions } from '../../../../shared/GameInterfaces.ts';
+import type { ServerEntity } from '../../../../shared/ServerEntity.ts';
 import type { ServerEdict } from '../../../../engine/server/Edict.ts';
 import type EntityRegistry from '../../helper/Registry.ts';
 import { createInertEdict, createInertEngineApi } from '../../../../../test/support/entityMocks.ts';
@@ -30,6 +31,7 @@ function createStaticCvars(overrides: Partial<Record<keyof StaticCvars, Cvar>> =
     skill: createMutableCvarStub(1),
     deathmatch: createMutableCvarStub(0),
     coop: createMutableCvarStub(0),
+    teamplay: createMutableCvarStub(0),
     ...overrides,
   };
 }
@@ -40,7 +42,6 @@ function createStaticCvars(overrides: Partial<Record<keyof StaticCvars, Cvar>> =
  */
 function createMockServerEngine(): ReturnType<typeof createInertEngineApi> {
   const cvars: Record<string, Cvar> = {
-    teamplay: createMutableCvarStub(0),
     sv_gravity: createMutableCvarStub(800),
     sv_nextmap: createMutableCvarStub(0),
   };
@@ -127,6 +128,49 @@ void describe('ServerGameAPI.canGive', () => {
   });
 });
 
+void describe('ServerGameAPI.areTeammates', () => {
+  /**
+   * An edict whose entity plays on the given team.
+   * @param team The entity's team, 0 for none.
+   * @returns The edict.
+   */
+  function edictOnTeam(team: number): ServerEdict {
+    return Object.assign(createInertEdict(), { entity: { team } as ServerEntity });
+  }
+
+  /**
+   * Asks a game with the given `teamplay` whether each pair plays on one team.
+   * @param teamplay The value of `teamplay`.
+   * @param pairs The teams of the two entities of each pair.
+   * @returns The answer for each pair.
+   */
+  function askTeammates(teamplay: number, pairs: [number, number][]): boolean[] {
+    const originalCvars = ServerGameAPI._cvars;
+
+    try {
+      ServerGameAPI._cvars = createStaticCvars({ teamplay: createMutableCvarStub(teamplay) });
+      const gameAPI = createBareGameAPI({});
+
+      return pairs.map(([first, second]) => gameAPI.areTeammates(edictOnTeam(first), edictOnTeam(second)));
+    } finally {
+      ServerGameAPI._cvars = originalCvars;
+    }
+  }
+
+  void test('makes players of one team teammates while teamplay is on', () => {
+    assert.deepEqual(askTeammates(1, [[3, 3], [3, 4]]), [true, false]);
+    assert.deepEqual(askTeammates(2, [[3, 3]]), [true]);
+  });
+
+  void test('gives a player with no team no teammates', () => {
+    assert.deepEqual(askTeammates(1, [[0, 0], [0, 3]]), [false, false]);
+  });
+
+  void test('has no teammates while teamplay is off', () => {
+    assert.deepEqual(askTeammates(0, [[3, 3]]), [false]);
+  });
+});
+
 void describe('ServerGameAPI cvar access', () => {
   void test('getters read initialized cvars directly', () => {
     const originalCvars = ServerGameAPI._cvars;
@@ -135,11 +179,11 @@ void describe('ServerGameAPI cvar access', () => {
       ServerGameAPI._cvars = createStaticCvars({
         skill: createMutableCvarStub(3),
         deathmatch: createMutableCvarStub(1),
+        teamplay: createMutableCvarStub(2),
       });
 
       const gameAPI = createBareGameAPI({
         _cvars: {
-          teamplay: createMutableCvarStub(2),
           gravity: createMutableCvarStub(900),
           nextmap: createMutableCvarStub(0),
         },

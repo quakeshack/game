@@ -10,7 +10,7 @@ import type {
 
 import { InfoPlayerStart, InfoPlayerStart2, InfoPlayerStartCoop, InfoPlayerStartDeathmatch, PlayerEntity, TelefragTriggerEntity } from './entity/Player.ts';
 import { BodyqueEntity, WorldspawnEntity } from './entity/Worldspawn.ts';
-import { spawnflags } from './Defs.ts';
+import { cvarFlags, spawnflags } from './Defs.ts';
 import { featureFlags, type FeatureFlag } from './featureFlags.ts';
 import * as misc from './entity/Misc.ts';
 import * as door from './entity/props/Doors.ts';
@@ -59,10 +59,10 @@ interface GameDefinedCvarMap {
   skill: Cvar | null;
   deathmatch: Cvar | null;
   coop: Cvar | null;
+  teamplay: Cvar | null;
 }
 
 interface EngineCvarMap {
-  teamplay: Cvar | null;
   gravity: Cvar | null;
   nextmap: Cvar | null;
 }
@@ -217,6 +217,7 @@ export class ServerGameAPI implements ServerGameInterface {
     skill: null,
     deathmatch: null,
     coop: null,
+    teamplay: null,
   };
 
   _serializer: Serializer<ServerGameAPI>;
@@ -338,7 +339,6 @@ export class ServerGameAPI implements ServerGameInterface {
 
   _lookupCvars(): EngineCvarMap {
     return {
-      teamplay: this.engine.GetCvar('teamplay'),
       gravity: this.engine.GetCvar('sv_gravity'),
       nextmap: this.engine.GetCvar('sv_nextmap'),
     };
@@ -350,7 +350,8 @@ export class ServerGameAPI implements ServerGameInterface {
   }
 
   get teamplay(): number {
-    return this._cvars.teamplay!.value;
+    const cvars = (this.constructor as typeof ServerGameAPI)._cvars;
+    return cvars.teamplay!.value;
   }
 
   get timelimit(): number {
@@ -460,6 +461,22 @@ export class ServerGameAPI implements ServerGameInterface {
    */
   canGive(classname: string): boolean {
     return classname.startsWith('item_') || classname.startsWith('weapon_');
+  }
+
+  /**
+   * With `teamplay` on, players of the same team (pants color + 1, set by the `color` command) are teammates. A player
+   * with no team (`team` 0) has none.
+   * @returns True when both play on the same team.
+   */
+  areTeammates(first: ServerEdict, second: ServerEdict): boolean {
+    if (this.teamplay === 0) {
+      return false;
+    }
+
+    const firstEntity = first.entity;
+    const secondEntity = second.entity;
+
+    return firstEntity !== null && secondEntity !== null && firstEntity.team > 0 && firstEntity.team === secondEntity.team;
   }
 
   /**
@@ -697,6 +714,7 @@ export class ServerGameAPI implements ServerGameInterface {
     cvars.skill = serverEngineAPI.RegisterCvar('skill', '1', 0, null, { min: 0, max: 3, integer: true });
     cvars.deathmatch = serverEngineAPI.RegisterCvar('deathmatch', '0');
     cvars.coop = serverEngineAPI.RegisterCvar('coop', '0');
+    cvars.teamplay = serverEngineAPI.RegisterCvar('teamplay', '0', cvarFlags.SERVER, 'Team play: players with the same pants color are a team (1: teammates take no damage, 2: they do).');
 
     this._entityRegistry.initializeAll(serverEngineAPI);
   }

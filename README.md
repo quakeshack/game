@@ -195,7 +195,7 @@ Originally, Quake did not support client-side game code. In this project we also
 A couple of things I spotted or I’m unhappy with
 
 * [X] applyBackpack: currentammo not updated --> fixed by the new client code
-* [ ] cvars: move game related cvars fully into the GameModule, less game duties on the engine
+* [X] cvars: move game related cvars fully into the GameModule, less game duties on the engine --> `teamplay` was the last one the engine registered
 * [X] BaseEntity: make state definitions static, right now it’s bloating up the memory footprint
 
 ### Entities
