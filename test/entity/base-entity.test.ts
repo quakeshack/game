@@ -101,6 +101,19 @@ class SequenceEntity extends BaseEntity {
 
 SequenceEntity._initStates();
 
+void describe('BaseEntity.free', () => {
+  void test('leaves no field set, the game and the engine included', () => {
+    const entity = new PlainEntity(null, createInertGameApi()).initializeEntity();
+    entity.target = 'door1';
+    entity.targetname = 'button1';
+
+    entity.free();
+
+    const leftOver = Object.entries(entity).filter(([, value]) => value !== null).map(([property]) => property);
+    assert.deepEqual(leftOver, []);
+  });
+});
+
 void describe('BaseEntity._defineSequence', () => {
   void test('numbers the states from 1 and gives each its frame', () => {
     const states = statesOf(SequenceEntity);
