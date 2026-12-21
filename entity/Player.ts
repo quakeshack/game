@@ -1708,7 +1708,11 @@ $frame axattd1 axattd2 axattd3 axattd4 axattd5 axattd6
 
     if (this.game.intermission_running === 3) {
       if (!this.engine.registered) {
-        this.engine.ShowSellScreen();
+        // every client gets it, as Quake's svc_sellscreen went to all of them
+        for (const client of this.engine.IterateClients()) {
+          this.engine.DispatchClientEvent(client, false, clientEvent.SELL_SCREEN);
+        }
+
         return;
       }
 

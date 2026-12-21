@@ -17,6 +17,7 @@ const { ClientStats, ServerInfo } = syncModule;
 const { Q1HUD } = hudModule;
 const { ClientGameAPI } = clientApiModule;
 const { GibClientEdictHandler } = await import('../../client/entity/Gibs.ts');
+const { default: Id1Menu } = await import('../../client/Menu.ts');
 const { AirBubblesClientEdictHandler, BubbleClientEdictHandler } = await import('../../client/entity/Bubbles.ts');
 
 type Hud = InstanceType<typeof Q1HUD>;
@@ -766,6 +767,18 @@ void describe('id1 client API', () => {
     assert.equal(gib.spawned, true);
 
     assert.equal(ClientGameAPI.GetClientEdictHandler('client_gib'), GibClientEdictHandler);
+  });
+
+  void test('opens the help pages, Quake\'s sell screen, when SELL_SCREEN arrives', () => {
+    const engine = createMockClientEngine();
+    const clientGame = new ClientGameAPI(asClientEngineAPI(engine));
+
+    Id1Menu.Init(asClientEngineAPI(engine));
+    clientGame.init();
+
+    engine.eventBus.publish(clientEventName(clientEvent.SELL_SCREEN));
+
+    assert.equal(engine.Menu.IsOpen('help'), true);
   });
 
   void test('spawns delayed client-only bubbles when EMIT_BUBBLES arrives, and resolves their handler', () => {

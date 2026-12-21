@@ -48,5 +48,6 @@ their own.
 | client.event-received.20 | 1. origin | `EMIT_LAVA_SPLASH`: lava splashes up (Chthon). |
 | client.event-received.21 | 1. origin | `EMIT_TELEPORT_SPLASH`: something teleports in. |
 | client.event-received.22 | 1. shooter edict id, 2. model, 3. start, 4. end | `EMIT_BEAM`: a beam of a precached model from an entity, replacing the entity's last one; lasts 0.2 s, so the server sends it again every 0.1 s while it holds. |
+| client.event-received.23 | | `SELL_SCREEN`: the shareware episode ended; sent reliably to every client, which opens its help pages (Quake's sell screen) if it has them. |
 | client.event-received.254 | any | `TEST_EVENT`: a test hook. |
 
