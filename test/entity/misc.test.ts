@@ -10,6 +10,7 @@ await import('../../GameAPI.ts');
 const { default: BaseEntity } = await import('../../entity/BaseEntity.ts');
 const { default: BaseMonster } = await import('../../entity/monster/BaseMonster.ts');
 const {
+  DebugMarkerEntity,
   IntermissionCameraEntity,
   LightEntity,
   MiscModelEntity,
@@ -212,6 +213,42 @@ void describe('Misc entity port', () => {
     assert.equal((entity.effects & effect.EF_NODRAW) !== 0, true);
     assert.equal(madeStatic, 1);
     assert.equal(spawned, 0);
+  });
+
+  void describe('DebugMarkerEntity without an owner', () => {
+    /**
+     * Spawns a marker with no owner.
+     * @param loading Whether the map is still loading.
+     * @returns How often it asked to be made static.
+     */
+    function spawnMarker(loading: boolean): number {
+      let madeStatic = 0;
+      const edict = createInertEdict();
+      edict.makeStatic = (): void => {
+        madeStatic += 1;
+      };
+      const gameAPI = createMockGameAPI({
+        engine: {
+          IsLoading() {
+            return loading;
+          },
+        },
+      });
+      const entity = new DebugMarkerEntity(edict, gameAPI).initializeEntity();
+      edict.entity = entity;
+
+      entity.spawn();
+
+      return madeStatic;
+    }
+
+    void test('becomes static while the map loads', () => {
+      assert.equal(spawnMarker(true), 1);
+    });
+
+    void test('stays an entity when placed during play, since the engine refuses a static entity then', () => {
+      assert.equal(spawnMarker(false), 0);
+    });
   });
 
   void test('MiscModelEntity spawns as a static SOLID_MESH blocker with its configured OBJ model', () => {
