@@ -118,9 +118,14 @@ export default class Id1Menu {
   static #loadSlotItems: SaveSlotItem[] = [];
   static #saveSlotItems: SaveSlotItem[] = [];
 
+  /** Whether `Init` built the help page, which only the classic front end has. */
+  static #hasHelpPage = false;
+
   static Init(engineAPI: ClientEngineAPI, options: Id1MenuOptions = {}): void {
     const { classicFrontend = true } = options;
     const { Menu } = engineAPI;
+
+    Id1Menu.#hasHelpPage = classicFrontend;
 
     pics = {
       qplaque: engineAPI.LoadPicFromLump('qplaque'),
@@ -640,10 +645,20 @@ export default class Id1Menu {
 
     Menu.RegisterPage('help', helpPage);
 
-    // Lives as long as the page: Quake's default.cfg binds it to F1, and the engine runs it for the sell screen.
+    // Lives as long as the page: Quake's default.cfg binds it to F1.
     engineAPI.RegisterCommand('help', (): void => {
       Menu.Open('help');
     });
+  }
+
+  /**
+   * Shows Quake's sell screen at the end of the shareware episode: the help pages, which advertise the registered game.
+   * Shows nothing for a mod without id1's classic front end, which has no help page.
+   */
+  static ShowSellScreen(engineAPI: ClientEngineAPI): void {
+    if (Id1Menu.#hasHelpPage) {
+      engineAPI.Menu.Open('help');
+    }
   }
 
   static #buildQuitPage(engineAPI: ClientEngineAPI): void {

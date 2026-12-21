@@ -186,6 +186,40 @@ void describe('PlayerEntity intermission flow', () => {
     assert.equal(centerPrints[0].includes('Rune of Earth'), true);
     assert.equal(loadNextMapCalls, 0);
   });
+
+  void test('the end of the shareware episode shows every client the sell screen and goes no further', () => {
+    const sent: Array<[object, boolean, number]> = [];
+    const clients = [{ name: 'first' }, { name: 'second' }];
+    let loadNextMapCalls = 0;
+    const player = {
+      game: {
+        deathmatch: false,
+        intermission_exittime: 0,
+        intermission_running: 2,
+        time: 5,
+        mapname: 'e1m7',
+        serverflags: 0,
+        loadNextMap() {
+          loadNextMapCalls++;
+        },
+      },
+      engine: {
+        registered: false,
+        *IterateClients() {
+          yield* clients;
+        },
+        DispatchClientEvent(client: object, expedited: boolean, eventCode: number) {
+          sent.push([client, expedited, eventCode]);
+        },
+      },
+    };
+
+    PlayerMethods.intermissionExit(player);
+
+    // reliably (not expedited), as Quake's svc_sellscreen was
+    assert.deepEqual(sent, clients.map((client) => [client, false, clientEvent.SELL_SCREEN]));
+    assert.equal(loadNextMapCalls, 0);
+  });
 });
 
 void describe('PlayerEntity powerup timers', () => {

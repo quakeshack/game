@@ -49,6 +49,7 @@ export interface Id1ClientEventArguments {
   [clientEvent.EMIT_LAVA_SPLASH]: [origin: Vector];
   [clientEvent.EMIT_TELEPORT_SPLASH]: [origin: Vector];
   [clientEvent.EMIT_BEAM]: [shooterEdictId: number, model: string, start: Vector, end: Vector];
+  [clientEvent.SELL_SCREEN]: [];
   [clientEvent.TEST_EVENT]: ClientEventValue[];
 }
 

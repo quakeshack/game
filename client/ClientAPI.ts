@@ -125,6 +125,10 @@ export class ClientGameAPI implements ClientGameInterface {
       GibClientEdictHandler.spawnGib(this.engine, modelName, origin, velocity);
     });
 
+    clientEvents(this.engine).subscribe(clientEventName(clientEvent.SELL_SCREEN), (): void => {
+      Id1Menu.ShowSellScreen(this.engine);
+    });
+
     if (featureFlags.includes('draw-bullet-hole-decals')) {
       this._initDecalEvents();
     }

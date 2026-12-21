@@ -228,7 +228,7 @@ void describe('Id1Menu.Init', () => {
     assert.equal(popped, true);
   });
 
-  // The engine runs `help` for the sell screen and Quake's default.cfg binds it to F1; it was lost in the menu rework.
+  // Quake's default.cfg binds `help` to F1; it was lost in the menu rework.
   void test('the help command opens the help page from outside the menu', async () => {
     const { engine } = await initId1Menu();
     const help = engine.commands.get('help');
@@ -410,6 +410,14 @@ void describe('Id1Menu.Init with classicFrontend: false', () => {
     const { engine } = await initId1Menu({ classicFrontend: false });
 
     assert.equal(engine.commands.has('help'), false);
+  });
+
+  void test('shows no sell screen, since it has no help page to show', async () => {
+    const { engine } = await initId1Menu({ classicFrontend: false });
+
+    Id1Menu.ShowSellScreen(asClientEngineAPI(engine));
+
+    assert.equal(engine.Menu.IsOpen(), false);
   });
 
   void test('does not set a root page, leaving that to the mod that replaces the front end', async () => {

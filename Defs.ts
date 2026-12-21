@@ -194,6 +194,8 @@ export enum clientEvent {
   EMIT_TELEPORT_SPLASH = 21,
   /** a beam (lightning) from an entity, replacing its last one (shooterEdictId: number, model: string, start: Vector, end: Vector) */
   EMIT_BEAM = 22,
+  /** the shareware episode ended: show what the registered game has, Quake's sell screen (void) */
+  SELL_SCREEN = 23,
   /** test hook; arbitrary arguments (any...) */
   TEST_EVENT = 254,
 }
