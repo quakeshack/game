@@ -8,7 +8,7 @@ import type { DamageHandler } from './Weapons.ts';
 import Q from '../../../shared/Q.ts';
 import Vector from '../../../shared/Vector.ts';
 import { attn, channel, content, damage, dead, effect, flags, moveType, solid, waterlevel } from '../Defs.ts';
-import { serializableObject, serializable, Serializer, type SerializableRecord, indexed } from '../helper/MiscHelpers.ts';
+import { serializableObject, serializable, Serializer, type SerializableRecord } from '../helper/MiscHelpers.ts';
 import { featureFlags } from '../featureFlags.ts';
 
 type ScheduledThinkCallback<T extends BaseEntity = BaseEntity> = (this: T, entity: T) => void;
@@ -147,9 +147,9 @@ export default abstract class BaseEntity implements ServerEntity {
   @serializable goalentity: BaseEntity | null = null;
   @serializable killtarget: string | null = null;
   /** Sender. The target entity this entity will interact with. */
-  @serializable @indexed target: string | null = null;
+  @serializable target: string | null = null;
   /** Recipient. The name of this entity for other entities to target. */
-  @serializable @indexed targetname: string | null = null;
+  @serializable targetname: string | null = null;
   @serializable movedir = new Vector();
 
   @serializable deadflag = dead.DEAD_NO;
@@ -732,18 +732,8 @@ export default abstract class BaseEntity implements ServerEntity {
     const entityRecord = this as Record<string, unknown>;
 
     for (const property of Object.keys(entityRecord)) {
-      // decorated fields might need game and engine
-      if (property === 'game' || property === 'engine') {
-        continue;
-      }
-
       entityRecord[property] = null;
     }
-
-    this.game.entityIndex.freeEntity(this);
-
-    this.game = null!;
-    this.engine = null!;
   }
 
   /**

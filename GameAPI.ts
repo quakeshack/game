@@ -43,7 +43,6 @@ import GameStats from './helper/GameStats.ts';
 import EntityRegistry from './helper/Registry.ts';
 import type { EntityClass } from './entity/BaseEntity.ts';
 import * as miscProps from './entity/props/Misc.ts';
-import EntityIndex from './helper/EntityIndex.ts';
 import * as toolEntities from './entity/scripting/Tools.ts';
 import { serverEvents } from './Events.ts';
 
@@ -274,9 +273,6 @@ export class ServerGameAPI implements ServerGameInterface {
 
   /** Functions to be called when shutting down the game. */
   _shutdownHooks: Array<() => void>;
-
-  /** Index for quickly looking up entities by their fields. */
-  readonly entityIndex = new EntityIndex();
 
   /**
    * Invoked by spawning a server or a changelevel. It will initialize the global game state.
@@ -634,8 +630,6 @@ export class ServerGameAPI implements ServerGameInterface {
       return false;
     }
 
-    this.entityIndex.reindexEntity('classname', null, entity.classname, entity);
-
     entity.spawn();
     return true;
   }
@@ -686,8 +680,6 @@ export class ServerGameAPI implements ServerGameInterface {
   }
 
   shutdown(_isCrashShutdown: boolean): void {
-    this.entityIndex.clear();
-
     this.bodyque_head = null;
     this.worldspawn = null;
     this.lastspawn = null;

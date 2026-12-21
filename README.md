@@ -58,7 +58,6 @@ source/game/id1/
 ├── helper/           # Helper classes (AI, utilities)
 │   ├── AI.ts         # EntityAI base and NoopMonsterAI
 │   ├── ChaseNavigator.ts # Where a chasing monster heads: straight at its enemy, or along a navigation path
-│   ├── EntityIndex.ts # Spatial index helpers
 │   ├── GameStats.ts  # Frag/score tracking
 │   ├── MiscHelpers.ts # Serializer, decorators, EntityWrapper, plain-object save/load helpers
 │   ├── ClientEdictHandlerRegistry.ts # Client counterpart of EntityRegistry
