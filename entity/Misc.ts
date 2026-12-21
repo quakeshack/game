@@ -414,7 +414,11 @@ export class DebugMarkerEntity extends BaseEntity {
       return;
     }
 
-    this.makeStatic();
+    // A static entity only reaches clients with the signon, so one placed during play (Hellwave's spawn zones that
+    // are used later) stays an entity.
+    if (this.engine.IsLoading()) {
+      this.makeStatic();
+    }
   }
 
   override touch(otherEntity: BaseEntity): void {
