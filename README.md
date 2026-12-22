@@ -526,3 +526,5 @@ The server has to run every edict and it will run every edict, when certain cond
   * It is not called for a client that never finished spawning, nor for a client the engine drops because its connection failed.
 
 * When a player uses the `give` cheat, the server asks `ServerGameAPI.canGive(classname)`: id1 hands out items and weapons (`item_*`, `weapon_*`), nothing else.
+
+* When a player uses the `ent_create` cheat, the server asks `ServerGameAPI.canSpawn(classname)`: id1 lets it place monsters (`monster_*`), nothing else.

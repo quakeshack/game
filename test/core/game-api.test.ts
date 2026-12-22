@@ -128,6 +128,14 @@ void describe('ServerGameAPI.canGive', () => {
   });
 });
 
+void describe('ServerGameAPI.canSpawn', () => {
+  void test('lets the ent_create cheat place monsters, and nothing else', () => {
+    const gameAPI = new ServerGameAPI(createMockServerEngine());
+
+    assert.deepEqual(['monster_army', 'item_shells', 'weapon_rocketlauncher', 'player', 'misc_explobox'].map((classname) => gameAPI.canSpawn(classname)), [true, false, false, false, false]);
+  });
+});
+
 void describe('ServerGameAPI.areTeammates', () => {
   /**
    * An edict whose entity plays on the given team.
