@@ -460,6 +460,14 @@ export class ServerGameAPI implements ServerGameInterface {
   }
 
   /**
+   * The `ent_create` cheat places monsters, by Quake's classnames (`monster_*`).
+   * @returns True when the class may be created.
+   */
+  canSpawn(classname: string): boolean {
+    return classname.startsWith('monster_');
+  }
+
+  /**
    * With `teamplay` on, players of the same team (pants color + 1, set by the `color` command) are teammates. A player
    * with no team (`team` 0) has none.
    * @returns True when both play on the same team.
