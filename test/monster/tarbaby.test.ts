@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import Vector from '../../../../shared/Vector.ts';
 import type BaseEntity from '../../entity/BaseEntity.ts';
 import { createInertEdict, createInertGameApi, createMutableEngineApi, type EntityConstructor } from '../../../../../test/support/entityMocks.ts';
-import { tentType } from '../../Defs.ts';
+import { clientEvent } from '../../Defs.ts';
 
 import { statesOf } from '../../../../../test/support/entityStates.ts';
 
@@ -37,7 +37,7 @@ function createMonsterFixture<T extends BaseEntity>(MonsterClass: EntityConstruc
     SpawnEntity() {
       return { entity: null };
     },
-    DispatchTempEntityEvent(eventType: number, origin: Vector) {
+    BroadcastClientEvent(_expedited: boolean, eventType: number, origin: Vector) {
       events.push({ eventType, origin: origin.copy() });
     },
     eventBus: {
@@ -104,7 +104,7 @@ void describe('TarbabyMonsterEntity QC fixes', () => {
     dieInAnExplosion.call(entity, entity);
 
     assert.equal(events.length, 1);
-    assert.equal(events[0].eventType, tentType.TE_TAREXPLOSION);
+    assert.equal(events[0].eventType, clientEvent.EMIT_TAR_EXPLOSION);
     assert.equal(removed, true);
   });
 });

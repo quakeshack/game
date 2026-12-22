@@ -1,6 +1,6 @@
 import Vector from '../../../../shared/Vector.ts';
 
-import { colors, content, damage, flags, moveType, range, solid, waterlevel } from '../../Defs.ts';
+import { channel, colors, content, damage, flags, moveType, range, solid, waterlevel } from '../../Defs.ts';
 import type { ServerGameAPI } from '../../GameAPI.ts';
 import { featureFlags } from '../../featureFlags.ts';
 import { EntityAI, ATTACK_STATE } from '../../helper/AI.ts';
@@ -198,7 +198,7 @@ export default abstract class BaseMonster extends BaseEntity {
     }
 
     const trace = this.tracelineToEntity(target, false);
-    if (!target.equals(trace.entity as unknown as BaseEntity | null)) {
+    if (!target.equals(BaseEntity.fromEngine(trace.entity))) {
       return null;
     }
     if (trace.contents.inOpen && trace.contents.inWater) {
@@ -294,6 +294,14 @@ export default abstract class BaseMonster extends BaseEntity {
 
   use(userEntity: BaseEntity): void {
     this._ai.use(userEntity);
+  }
+
+  /**
+   * Called by the engine's step physics when this monster lands after a fall. Quake plays the Fiend's landing sound
+   * for every monster.
+   */
+  touchingLand(_fallSpeed: number): void {
+    this.startSound(channel.CHAN_AUTO, 'demon/dland2.wav');
   }
 
   deathSound(): void {

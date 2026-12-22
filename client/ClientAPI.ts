@@ -7,6 +7,7 @@ import { clientEvent, clientEventName, decals, effect, items } from '../Defs.ts'
 import { weaponConfig, type WeaponConfigKey } from '../entity/Weapons.ts';
 import { featureFlags } from '../featureFlags.ts';
 import { BubbleClientEdictHandler } from './entity/Bubbles.ts';
+import { EffectEvents } from './EffectEvents.ts';
 import { GibClientEdictHandler } from './entity/Gibs.ts';
 import { Q1HUD, type HUDSaveState } from './HUD.ts';
 import { ServerInfo, type ServerInfoSnapshot } from './Sync.ts';
@@ -22,7 +23,7 @@ interface DecalSet {
 
 interface ClientViewmodelConfig {
   visible: boolean;
-  model: ReturnType<ClientEngineAPI['ModForName']> | null;
+  model: ReturnType<ClientEngineAPI['GetModel']> | null;
   frame: number;
 }
 
@@ -91,6 +92,8 @@ export class ClientGameAPI implements ClientGameInterface {
 
   readonly engine: ClientEngineAPI;
   readonly hud: Q1HUD;
+  /** Draws the explosions, impacts, splashes and beams the server sends as client events. */
+  readonly effectEvents: EffectEvents;
 
   protected _newHUD(): Q1HUD {
     return new Q1HUD(this, this.engine);
@@ -105,10 +108,12 @@ export class ClientGameAPI implements ClientGameInterface {
 
     this.hud = this._newHUD();
     this.serverInfo = this._newServerInfo();
+    this.effectEvents = new EffectEvents(engineAPI);
   }
 
   init(): void {
     this.hud.init();
+    this.effectEvents.init();
 
     // listeners are per-connection (`engine.eventBus` is wiped on disconnect), so they are
     // subscribed again from every init()
@@ -118,6 +123,10 @@ export class ClientGameAPI implements ClientGameInterface {
 
     clientEvents(this.engine).subscribe(clientEventName(clientEvent.EMIT_GIB), (modelName: string, origin: Vector, velocity: Vector): void => {
       GibClientEdictHandler.spawnGib(this.engine, modelName, origin, velocity);
+    });
+
+    clientEvents(this.engine).subscribe(clientEventName(clientEvent.SELL_SCREEN), (): void => {
+      Id1Menu.ShowSellScreen(this.engine);
     });
 
     if (featureFlags.includes('draw-bullet-hole-decals')) {
@@ -217,14 +226,14 @@ export class ClientGameAPI implements ClientGameInterface {
     }
 
     this.viewmodel.visible = true;
-    this.viewmodel.model = this.engine.ModForName(weapon.viewModel);
+    this.viewmodel.model = this.engine.GetModel(weapon.viewModel);
     this.viewmodel.frame = this.clientdata.weaponframe;
   }
 
   protected _updateEffects(): void {
     if ((this.clientdata.effects & effect.EF_MUZZLEFLASH) !== 0) {
-      const dynamicLight = this.engine.AllocDlight(this.engine.CL.entityNum);
-      const origin = this.engine.CL.vieworigin;
+      const dynamicLight = this.engine.AllocateDynamicLight(this.engine.View.entityNum);
+      const origin = this.engine.View.origin;
       const flashOrigin = new Vector();
       const viewmodelEntity = this.viewmodel.visible ? this.engine.GetViewmodelEntity() : null;
 
@@ -232,7 +241,7 @@ export class ClientGameAPI implements ClientGameInterface {
         // a view model with a tag at the muzzle: the light is where the barrel is
         dynamicLight.origin = flashOrigin;
       } else {
-        const forwardVectors = this.engine.CL.viewangles.angleVectors().forward;
+        const forwardVectors = this.engine.View.angles.angleVectors().forward;
         dynamicLight.origin = new Vector(
           origin[0] + 20.0 * forwardVectors[0],
           origin[1] + 20.0 * forwardVectors[1],
@@ -241,7 +250,7 @@ export class ClientGameAPI implements ClientGameInterface {
       }
       dynamicLight.radius = 200.0 + Math.random() * 32.0;
       dynamicLight.minlight = 32.0;
-      dynamicLight.die = this.engine.CL.time + 0.2;
+      dynamicLight.die = this.engine.Time.local + 0.2;
       dynamicLight.color = new Vector(1.0, 0.95, 0.85);
     }
   }
@@ -348,7 +357,7 @@ export class ClientGameAPI implements ClientGameInterface {
 
   /**
    * The HUD class whose static `Init`/`Shutdown` should run as part of this game module's
-   * lifecycle. Mods that subclass `Q1HUD` (e.g. Hellwave's `HellwaveHUD`) override this so their
+   * lifecycle. Mods that subclass `Q1HUD` with a HUD of their own override this so their
    * own static setup (asset loads, command registration) actually runs -- `Init`/`Shutdown`
    * dispatch through it rather than referencing `Q1HUD` directly.
    * @returns The HUD class to initialize/shut down.
@@ -359,7 +368,7 @@ export class ClientGameAPI implements ClientGameInterface {
 
   /**
    * Options passed to `Id1Menu.Init`. Mods that replace id1's classic single-player front end
-   * (e.g. Hellwave's `HellwaveMenu`) override this to skip building the pages/assets they never
+   * (with a menu of their own) override this to skip building the pages/assets they never
    * navigate to.
    * @returns The menu init options for this mod.
    */

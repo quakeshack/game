@@ -664,7 +664,7 @@ export class QuakeEntityAI<T extends BaseMonster = BaseMonster> extends EntityAI
       return false;
     }
 
-    return trace.fraction === 1.0 || target.equals(trace.entity as unknown as BaseEntity | null);
+    return trace.fraction === 1.0 || target.equals(BaseEntity.fromEngine(trace.entity));
   }
 
   _isHearable(target: BaseEntity): boolean {

@@ -1,6 +1,6 @@
 import Vector from '../../../../shared/Vector.ts';
 
-import { channel, damage, effect, moveType, solid, tentType } from '../../Defs.ts';
+import { channel, clientEvent, damage, effect, moveType, solid } from '../../Defs.ts';
 import { EntityAI, NoopMonsterAI } from '../../helper/AI.ts';
 import { serializableObject, serializable } from '../../helper/MiscHelpers.ts';
 import BaseEntity from '../BaseEntity.ts';
@@ -197,7 +197,7 @@ $frame shockc9 shockc10
     this.health = this.game.skill === 0 ? 1 : 3;
     this.enemy = activatorEntity;
 
-    this.engine.DispatchTempEntityEvent(tentType.TE_LAVASPLASH, this.origin);
+    this.engine.BroadcastClientEvent(false, clientEvent.EMIT_LAVA_SPLASH, this.origin);
 
     this.yaw_speed = 20;
     this._runState('boss_rise1');
@@ -286,7 +286,7 @@ $frame shockc9 shockc10
 
         if (frameIndex === 8) {
           this.startSound(channel.CHAN_BODY, 'boss1/out1.wav');
-          this.engine.DispatchTempEntityEvent(tentType.TE_LAVASPLASH, this.origin);
+          this.engine.BroadcastClientEvent(false, clientEvent.EMIT_LAVA_SPLASH, this.origin);
         }
       },
       false);
@@ -348,7 +348,7 @@ export class EventLightningEntity extends BaseEntity {
     direction.multiply(100);
     point2.subtract(direction);
 
-    this.engine.DispatchBeamEvent(tentType.TE_LIGHTNING3, this.edictId!, point1, point2);
+    this.engine.BroadcastClientEvent(false, clientEvent.EMIT_BEAM, this.edictId!, 'progs/bolt3.mdl', point1, point2);
 
     this._scheduleThink(this.game.time + 0.1, () => {
       this._lightningFire();
@@ -360,7 +360,7 @@ export class EventLightningEntity extends BaseEntity {
       return;
     }
 
-    [this._electrode1, this._electrode2] = Array.from(this.findAllEntitiesByFieldAndValue('target', 'lightning'));
+    [this._electrode1, this._electrode2] = Array.from(this.iterateAllEntitiesByFieldAndValue('target', 'lightning'));
 
     if (!(this._electrode1 instanceof DoorEntity) || !(this._electrode2 instanceof DoorEntity)) {
       this.engine.ConsoleWarning('event_lightning: missing electrode doors');

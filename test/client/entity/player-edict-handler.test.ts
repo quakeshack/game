@@ -25,10 +25,10 @@ interface Flash {
 function createFlashingPlayer(muzzle: Vector | null) {
   const lights: Flash[] = [];
   const asked: ClientEdict[] = [];
-  const clock = { time: 10, frametime: 0.016 };
+  const clock = { local: 10, frame: 0.016 };
   const engine = {
-    CL: clock,
-    AllocDlight(): Flash {
+    Time: clock,
+    AllocateDynamicLight(): Flash {
       const light = { origin: new Vector(), radius: 0, die: 0, color: new Vector(), minlight: 0 };
       lights.push(light);
       return light;
@@ -98,9 +98,9 @@ void describe('PlayerClientEdictHandler shots read between frames', () => {
     clientEdict.effects = 0;
     handler.emit(); // the first frame: nothing was shot yet
 
-    clock.time += 0.1;
+    clock.local += 0.1;
     clientEdict.muzzleFlashCount++; // two datagrams in one frame: the bit came and went before the handler looked
-    clientEdict.muzzleFlashTime = clock.time;
+    clientEdict.muzzleFlashTime = clock.local;
     handler.emit();
 
     assert.equal(lights.length, 1);
@@ -113,9 +113,9 @@ void describe('PlayerClientEdictHandler shots read between frames', () => {
     handler.emit();
 
     clientEdict.muzzleFlashCount++;
-    clientEdict.muzzleFlashTime = clock.time; // read when the frame began ...
-    clock.frametime = 0.45;
-    clock.time += 0.45; // ... which then took 450 ms before the handlers ran
+    clientEdict.muzzleFlashTime = clock.local; // read when the frame began ...
+    clock.frame = 0.45;
+    clock.local += 0.45; // ... which then took 450 ms before the handlers ran
     handler.emit();
 
     assert.equal(lights.length, 1);
@@ -127,14 +127,14 @@ void describe('PlayerClientEdictHandler shots read between frames', () => {
     handler.emit();
 
     clientEdict.muzzleFlashCount++;
-    clientEdict.muzzleFlashTime = clock.time;
+    clientEdict.muzzleFlashTime = clock.local;
     handler.emit();
     handler.emit();
     assert.equal(lights.length, 1);
 
     clientEdict.muzzleFlashCount++;
-    clientEdict.muzzleFlashTime = clock.time;
-    clock.time += 5; // the player was out of view
+    clientEdict.muzzleFlashTime = clock.local;
+    clock.local += 5; // the player was out of view
     handler.emit();
     assert.equal(lights.length, 1);
   });
@@ -154,7 +154,10 @@ function createLookingPlayer(pitch: number, joints: readonly string[]) {
   const calls: JointCall[] = [];
   const pitchesBody: boolean[] = [];
   const engine = {
-    CL: { time: 10, frametime: 0.016 },
+    Time: {
+      local: 10,
+      frame: 0.016,
+    },
     SetEntityJointAngles(_entity: ClientEdict, joint: string, angles: Vector): boolean {
       calls.push({ joint, angles: angles.copy() });
       return joints.includes(joint);

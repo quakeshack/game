@@ -3,7 +3,7 @@ import type { ServerEngineAPI } from '../../../shared/GameInterfaces.ts';
 import Vector from '../../../shared/Vector.ts';
 
 import { BubbleClientEdictHandler } from '../client/entity/Bubbles.ts';
-import { attn, channel, colors, damage, effect, moveType, solid, tentType } from '../Defs.ts';
+import { attn, channel, clientEvent, colors, damage, effect, moveType, solid } from '../Defs.ts';
 import { serializableObject, serializable } from '../helper/MiscHelpers.ts';
 import BaseEntity, { isValid } from './BaseEntity.ts';
 import BaseMonster from './monster/BaseMonster.ts';
@@ -91,8 +91,15 @@ export class ViewthingEntity extends BaseEntity {
 export class BaseLightEntity extends BaseEntity {
   static START_OFF = 1;
 
+  /** The map key `light`, the brightness the light compiler baked. Saved under QuakeC's name for it, which could not be `light`. */
   @serializable light_lev = 0;
   @serializable style = 0;
+
+  override assignInitialData(initialData: Record<string, unknown>): void {
+    const { light, ...otherData } = initialData;
+
+    super.assignInitialData(light === undefined ? initialData : { ...otherData, light_lev: light });
+  }
 
   override use(_usedByEntity: BaseEntity): void {
     if (this.spawnflags & BaseLightEntity.START_OFF) {
@@ -407,7 +414,11 @@ export class DebugMarkerEntity extends BaseEntity {
       return;
     }
 
-    this.makeStatic();
+    // A static entity only reaches clients with the signon, so one placed during play (Hellwave's spawn zones that
+    // are used later) stays an entity.
+    if (this.engine.IsLoading()) {
+      this.makeStatic();
+    }
   }
 
   override touch(otherEntity: BaseEntity): void {
@@ -619,7 +630,7 @@ export class TeleportEffectEntity extends BaseEntity {
       this._playTeleport();
     });
 
-    this.engine.DispatchTempEntityEvent(tentType.TE_TELEPORT, this.origin);
+    this.engine.BroadcastClientEvent(false, clientEvent.EMIT_TELEPORT_SPLASH, this.origin);
   }
 }
 

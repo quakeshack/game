@@ -9,7 +9,7 @@ import type { PlayerEntity } from './entity/Player.ts';
  * The events the server side of id1 publishes on `ServerEngineAPI.eventBus`, and what they carry. Everything here is
  * documented in `docs/events.md` and the two are kept equal by `test/core/events-docs.test.ts`.
  *
- * The types say what is published. A listener that wants more (a `PlayerEntity` that is a Hellwave player) narrows with
+ * The types say what is published. A listener that wants more (a `PlayerEntity` that is a mod's own player class) narrows with
  * `instanceof` instead of declaring a narrower parameter.
  */
 export interface Id1ServerEvents {
@@ -40,6 +40,16 @@ export interface Id1ClientEventArguments {
   [clientEvent.DAMAGE_RECEIVED]: [damageReceived: number, armorLost: number, attackOrigin: Vector];
   [clientEvent.EMIT_GIB]: [model: string, origin: Vector, velocity: Vector];
   [clientEvent.EMIT_BUBBLES]: [origin: Vector, count: number];
+  [clientEvent.EMIT_EXPLOSION]: [origin: Vector];
+  [clientEvent.EMIT_TAR_EXPLOSION]: [origin: Vector];
+  [clientEvent.EMIT_SPIKE_IMPACT]: [origin: Vector];
+  [clientEvent.EMIT_SUPERSPIKE_IMPACT]: [origin: Vector];
+  [clientEvent.EMIT_GUNSHOT]: [origin: Vector];
+  [clientEvent.EMIT_WIZARD_SPIKE_IMPACT]: [origin: Vector];
+  [clientEvent.EMIT_LAVA_SPLASH]: [origin: Vector];
+  [clientEvent.EMIT_TELEPORT_SPLASH]: [origin: Vector];
+  [clientEvent.EMIT_BEAM]: [shooterEdictId: number, model: string, start: Vector, end: Vector];
+  [clientEvent.SELL_SCREEN]: [];
   [clientEvent.TEST_EVENT]: ClientEventValue[];
 }
 

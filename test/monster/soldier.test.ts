@@ -47,12 +47,11 @@ function createMonsterFixture<T extends BaseEntity>(MonsterClass: EntityConstruc
       spawnRequests.push({ classname, initialData });
       return { entity: null };
     },
-    DispatchTempEntityEvent() {
-    },
+    BroadcastClientEvent() {},
     FindByFieldAndValue() {
       return null;
     },
-    FindAllByFieldAndValue() {
+    IterateByFieldAndValue() {
       return [];
     },
     eventBus: {

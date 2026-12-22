@@ -2,7 +2,7 @@ import type { ServerEngineAPI } from '../../../shared/GameInterfaces.ts';
 
 import Vector from '../../../shared/Vector.ts';
 
-import { channel, clientEvent, flags, items, moveType, solid, tentType, worldType } from '../Defs.ts';
+import { channel, clientEvent, flags, items, moveType, solid, worldType } from '../Defs.ts';
 import { serializableObject, serializable } from '../helper/MiscHelpers.ts';
 import BaseEntity, { isValid } from './BaseEntity.ts';
 import { PlayerEntity as RuntimePlayerEntity } from './Player.ts';
@@ -77,6 +77,9 @@ export abstract class BaseItemEntity extends BaseEntity {
   /** Optional nickname. */
   @serializable netname: string | null = null;
 
+  /** Quake's item box: 15 units wider on each horizontal side and none vertically, to grab items off shelves. */
+  override linkPadding: Vector | null = BaseEntity._linkPadding(new Vector(15.0, 15.0, 0.0));
+
   protected override _initComponents(): void {
     this._sub ??= new Sub(this);
   }
@@ -102,7 +105,7 @@ export abstract class BaseItemEntity extends BaseEntity {
     this.solid = solid.SOLID_TRIGGER;
     this.startSound(channel.CHAN_VOICE, 'items/itembk2.wav');
     this.setOrigin(this.origin);
-    this.engine.DispatchTempEntityEvent(tentType.TE_TELEPORT, this.centerPoint); // CR: added neat teleport in effect
+    this.engine.BroadcastClientEvent(false, clientEvent.EMIT_TELEPORT_SPLASH, this.centerPoint); // CR: added neat teleport in effect
   }
 
   toss(): void {

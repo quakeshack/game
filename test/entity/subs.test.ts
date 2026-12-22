@@ -76,7 +76,7 @@ void describe('Sub helpers', () => {
     const owner = new TestTargetEntity(null, createMockGameAPI({
       worldspawn,
       engine: {
-        FindAllByFieldAndValue() {
+        IterateByFieldAndValue() {
           return [{ entity: target }];
         },
       },

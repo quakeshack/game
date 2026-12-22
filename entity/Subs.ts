@@ -299,7 +299,7 @@ export class Sub<T extends BaseEntity = BaseEntity> extends EntityWrapper<T> {
 
     // Fire targets.
     if (this._entity.target) {
-      for (const edict of this._engine.FindAllByFieldAndValue('targetname', this._entity.target)) {
+      for (const edict of this._engine.IterateByFieldAndValue('targetname', this._entity.target)) {
         const entity = edict.entity;
         if (entity instanceof BaseEntity) {
           entity.use(activatorEntity);

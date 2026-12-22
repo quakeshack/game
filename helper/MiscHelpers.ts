@@ -426,39 +426,3 @@ export class Serializer<T extends object> {
     return serializableObject as SerializableObject<TObject>;
   }
 }
-
-/**
- * Marks a string field on an entity as indexed for efficient lookup by the engine.
- */
-export function indexed<This extends BaseEntity, T>(
-  _value: undefined,
-  context: ClassFieldDecoratorContext<This, T>,
-): void {
-  context.addInitializer(function (this: This): void {
-    const entity = this as This & Record<PropertyKey, T>;
-    const propertyName = context.name;
-    const field = String(propertyName);
-    let currentValue = entity[propertyName];
-
-    Object.defineProperty(entity, propertyName, {
-      configurable: true,
-      enumerable: true,
-      get() {
-        return currentValue;
-      },
-      set(value: T) {
-        const prev = currentValue;
-
-        if (prev === value) {
-          return;
-        }
-
-        currentValue = value;
-
-        if (entity.game?.entityIndex) {
-          entity.game.entityIndex.reindexEntity(field, prev === null || prev === undefined ? null : String(prev), value === null || value === undefined ? null : String(value), this);
-        }
-      },
-    });
-  });
-}

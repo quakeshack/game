@@ -54,7 +54,7 @@ export class GibClientEdictHandler extends BaseClientEdictHandler {
   static spawnGib(engine: ClientEngineAPI, modelName: string, origin: Vector, velocity: Vector): void {
     const gib = engine.SpawnClientEntity(GibClientEdictHandler.classname);
 
-    gib.model = engine.ModForName(modelName);
+    gib.model = engine.GetModel(modelName);
     // a fresh ClientEdict starts with Infinity angles, which would poison the tumble's quaternion math
     gib.angles.clear();
     gib.velocity.set(velocity);
@@ -65,24 +65,24 @@ export class GibClientEdictHandler extends BaseClientEdictHandler {
   override spawn(): void {
     this.clientEdict.movetype = moveType.MOVETYPE_BOUNCE;
     this.clientEdict.avelocity.setTo(Math.random(), Math.random(), Math.random()).multiply(GIB_MAX_TUMBLE);
-    this.#dieTime = this.engine.CL.time + 10.0 + Math.random() * 10.0;
+    this.#dieTime = this.engine.Time.local + 10.0 + Math.random() * 10.0;
   }
 
   override think(): void {
-    if (this.engine.CL.time >= this.#dieTime) {
+    if (this.engine.Time.local >= this.#dieTime) {
       this.remove();
     }
   }
 
   override serialize(): SerializedData {
     return ClientSerialization.serialize({
-      dieIn: this.#dieTime - this.engine.CL.time,
+      dieIn: this.#dieTime - this.engine.Time.local,
     });
   }
 
   override deserialize(data: SerializedData): void {
     const saved = ClientSerialization.deserialize(data);
 
-    this.#dieTime = this.engine.CL.time + (saved.dieIn as number);
+    this.#dieTime = this.engine.Time.local + (saved.dieIn as number);
   }
 }

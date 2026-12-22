@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import type Cvar from '../../../../engine/common/Cvar.ts';
+import Cvar from '../../../../engine/common/Cvar.ts';
+import type { CvarOptions } from '../../../../shared/GameInterfaces.ts';
+import type { ServerEntity } from '../../../../shared/ServerEntity.ts';
 import type { ServerEdict } from '../../../../engine/server/Edict.ts';
 import type EntityRegistry from '../../helper/Registry.ts';
 import { createInertEdict, createInertEngineApi } from '../../../../../test/support/entityMocks.ts';
@@ -29,6 +31,7 @@ function createStaticCvars(overrides: Partial<Record<keyof StaticCvars, Cvar>> =
     skill: createMutableCvarStub(1),
     deathmatch: createMutableCvarStub(0),
     coop: createMutableCvarStub(0),
+    teamplay: createMutableCvarStub(0),
     ...overrides,
   };
 }
@@ -39,7 +42,6 @@ function createStaticCvars(overrides: Partial<Record<keyof StaticCvars, Cvar>> =
  */
 function createMockServerEngine(): ReturnType<typeof createInertEngineApi> {
   const cvars: Record<string, Cvar> = {
-    teamplay: createMutableCvarStub(0),
     sv_gravity: createMutableCvarStub(800),
     sv_nextmap: createMutableCvarStub(0),
   };
@@ -53,7 +55,7 @@ function createMockServerEngine(): ReturnType<typeof createInertEngineApi> {
         return () => {};
       },
     },
-    maxplayers: 1,
+    maxPlayers: 1,
   });
 }
 
@@ -117,6 +119,89 @@ void describe('ServerGameAPI serialization', () => {
   });
 });
 
+void describe('ServerGameAPI.canGive', () => {
+  void test('lets the give cheat hand out items and weapons, and nothing else', () => {
+    // The engine used to check the classname itself; without the hook it gives nothing at all.
+    const gameAPI = new ServerGameAPI(createMockServerEngine());
+
+    assert.deepEqual(['item_shells', 'weapon_rocketlauncher', 'monster_army', 'player'].map((classname) => gameAPI.canGive(classname)), [true, true, false, false]);
+  });
+});
+
+void describe('ServerGameAPI.canSpawn', () => {
+  void test('lets the ent_create cheat place monsters, and nothing else', () => {
+    const gameAPI = new ServerGameAPI(createMockServerEngine());
+
+    assert.deepEqual(['monster_army', 'item_shells', 'weapon_rocketlauncher', 'player', 'misc_explobox'].map((classname) => gameAPI.canSpawn(classname)), [true, false, false, false, false]);
+  });
+});
+
+void describe('ServerGameAPI.usesTeams', () => {
+  void test('says the game is played in teams only while teamplay is on', () => {
+    const originalCvars = ServerGameAPI._cvars;
+
+    try {
+      const teamplay = createMutableCvarStub(0);
+
+      ServerGameAPI._cvars = createStaticCvars({ teamplay });
+      const gameAPI = createBareGameAPI({});
+      const answers = [gameAPI.usesTeams()];
+
+      for (const value of ['1', '2']) {
+        teamplay.set(value);
+        answers.push(gameAPI.usesTeams());
+      }
+
+      assert.deepEqual(answers, [false, true, true]);
+    } finally {
+      ServerGameAPI._cvars = originalCvars;
+    }
+  });
+});
+
+void describe('ServerGameAPI.areTeammates', () => {
+  /**
+   * An edict whose entity plays on the given team.
+   * @param team The entity's team, 0 for none.
+   * @returns The edict.
+   */
+  function edictOnTeam(team: number): ServerEdict {
+    return Object.assign(createInertEdict(), { entity: { team } as ServerEntity });
+  }
+
+  /**
+   * Asks a game with the given `teamplay` whether each pair plays on one team.
+   * @param teamplay The value of `teamplay`.
+   * @param pairs The teams of the two entities of each pair.
+   * @returns The answer for each pair.
+   */
+  function askTeammates(teamplay: number, pairs: [number, number][]): boolean[] {
+    const originalCvars = ServerGameAPI._cvars;
+
+    try {
+      ServerGameAPI._cvars = createStaticCvars({ teamplay: createMutableCvarStub(teamplay) });
+      const gameAPI = createBareGameAPI({});
+
+      return pairs.map(([first, second]) => gameAPI.areTeammates(edictOnTeam(first), edictOnTeam(second)));
+    } finally {
+      ServerGameAPI._cvars = originalCvars;
+    }
+  }
+
+  void test('makes players of one team teammates while teamplay is on', () => {
+    assert.deepEqual(askTeammates(1, [[3, 3], [3, 4]]), [true, false]);
+    assert.deepEqual(askTeammates(2, [[3, 3]]), [true]);
+  });
+
+  void test('gives a player with no team no teammates', () => {
+    assert.deepEqual(askTeammates(1, [[0, 0], [0, 3]]), [false, false]);
+  });
+
+  void test('has no teammates while teamplay is off', () => {
+    assert.deepEqual(askTeammates(0, [[3, 3]]), [false]);
+  });
+});
+
 void describe('ServerGameAPI cvar access', () => {
   void test('getters read initialized cvars directly', () => {
     const originalCvars = ServerGameAPI._cvars;
@@ -125,11 +210,11 @@ void describe('ServerGameAPI cvar access', () => {
       ServerGameAPI._cvars = createStaticCvars({
         skill: createMutableCvarStub(3),
         deathmatch: createMutableCvarStub(1),
+        teamplay: createMutableCvarStub(2),
       });
 
       const gameAPI = createBareGameAPI({
         _cvars: {
-          teamplay: createMutableCvarStub(2),
           gravity: createMutableCvarStub(900),
           nextmap: createMutableCvarStub(0),
         },
@@ -144,7 +229,7 @@ void describe('ServerGameAPI cvar access', () => {
     }
   });
 
-  void test('init normalizes guaranteed cvars in place', () => {
+  void test('init lets coop win over deathmatch', () => {
     const originalCvars = ServerGameAPI._cvars;
     let subscribedToEvents = false;
     let precachedResources = false;
@@ -154,7 +239,6 @@ void describe('ServerGameAPI cvar access', () => {
       const cvars = createStaticCvars({
         coop: createMutableCvarStub(1),
         deathmatch: createMutableCvarStub(1),
-        skill: createMutableCvarStub(9),
       });
       ServerGameAPI._cvars = cvars;
 
@@ -180,12 +264,39 @@ void describe('ServerGameAPI cvar access', () => {
       assert.equal(gameAPI.serverflags, 7);
       assert.equal(cvars.coop.value, 1);
       assert.equal(cvars.deathmatch.value, 0);
-      assert.equal(cvars.skill.value, 3);
       assert.equal(subscribedToEvents, true);
       assert.equal(precachedResources, true);
       assert.equal(initializedNextMap, true);
     } finally {
       ServerGameAPI._cvars = originalCvars;
+    }
+  });
+});
+
+void describe('ServerGameAPI.Init', () => {
+  void test('skill keeps to the four levels whoever sets it, without waiting for a map', () => {
+    // init() used to clamp skill at map start only, so a typed "skill 7" read as 7 until the next map.
+    const originalCvars = ServerGameAPI._cvars;
+    const originalRegistry = ServerGameAPI._entityRegistry;
+
+    try {
+      ServerGameAPI._cvars = createStaticCvars();
+      // Init hands the registry the engine as well; the entities are not what this test is about.
+      ServerGameAPI._entityRegistry = { initializeAll() {} } as unknown as EntityRegistry;
+
+      ServerGameAPI.Init(createInertEngineApi({
+        RegisterCvar(name: string, value: string, flags = 0, description: string | null = null, options: CvarOptions = {}): Cvar {
+          return new Cvar(name, value, flags, description, options);
+        },
+      }));
+
+      const skill = ServerGameAPI._cvars.skill!;
+
+      assert.deepEqual(['7', '-1', '2.9'].map((value) => skill.set(value).string), ['3', '0', '2']);
+    } finally {
+      ServerGameAPI.Shutdown();
+      ServerGameAPI._cvars = originalCvars;
+      ServerGameAPI._entityRegistry = originalRegistry;
     }
   });
 });
@@ -244,10 +355,10 @@ void describe('ServerGameAPI entity lifecycle', () => {
         initializerReady: 7,
       });
 
-      assert.equal(prepared, true);
-      assert.ok(edict.entity instanceof DeferredInitEntity);
-      assert.equal(edict.entity.precacheObservedValue, 7);
-      assert.equal(edict.entity.constructorValue, 0);
+      assert.ok(prepared instanceof DeferredInitEntity);
+      assert.equal(prepared.precacheObservedValue, 7);
+      assert.equal(prepared.constructorValue, 0);
+      assert.equal(edict.entity, null, 'the engine attaches the entity, not the game');
     } finally {
       ServerGameAPI._entityRegistry = originalRegistry;
       ServerGameAPI._cvars = originalCvars;

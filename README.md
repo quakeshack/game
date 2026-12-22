@@ -42,7 +42,7 @@ Use `source/game/tsconfig.vendored.json` as the base config and keep the module'
 }
 ```
 
-If the mod depends on another vendored game repo, add that sibling repo to `include` as well. For example, `hellwave` includes `../id1/**` because its tests and game code build on top of the id1 implementation.
+If the mod depends on another vendored game repo, add that sibling repo to `include` as well. For example, a mod built on top of id1 includes `../id1/**`, because its tests and game code use the id1 implementation.
 
 **File structure:**
 ```
@@ -58,7 +58,6 @@ source/game/id1/
 ├── helper/           # Helper classes (AI, utilities)
 │   ├── AI.ts         # EntityAI base and NoopMonsterAI
 │   ├── ChaseNavigator.ts # Where a chasing monster heads: straight at its enemy, or along a navigation path
-│   ├── EntityIndex.ts # Spatial index helpers
 │   ├── GameStats.ts  # Frag/score tracking
 │   ├── MiscHelpers.ts # Serializer, decorators, EntityWrapper, plain-object save/load helpers
 │   ├── ClientEdictHandlerRegistry.ts # Client counterpart of EntityRegistry
@@ -93,6 +92,7 @@ Beyond bugfixes and modernizing the architecture, this port introduces several n
   * `correct-ballistic-grenades`: Replaces hard-coded trajectories for Ogre grenades and Zombie gibs. It uses actual physics equations, gravity settings, and travel-time formulas to calculate perfect parabolic arcs towards the target limits.
   * `draw-bullet-hole-decals`: Enables a robust client-side event listener that automatically maps decal sprites (like `gfx/bhole1.png`) to surfaces hit by player bullet/hitscan attacks.
   * `monsters-dangerous-liquids`: Enables monsters to take damage from environmental hazards like lava and slime, similar to how players are affected by them.
+  * `unpadded-link-boxes`: Links entities into the world with their bare boxes. Without it, every entity asks the engine for Quake's padding (`linkPadding`, see `ServerEntity`): 1 unit on every side, and 15 units horizontally for items, which makes them easier to pick up. Must be set before the first entity is created, as it is read when one is constructed.
 
 ### Feature Gates
 
@@ -104,7 +104,8 @@ type FeatureFlag =
   'correct-ballistic-grenades' |
   'correct-touch-grenades' |
   'draw-bullet-hole-decals' |
-  'improved-gib-physics';
+  'improved-gib-physics' |
+  'unpadded-link-boxes';
 ```
 
 The `featureFlags.ts` module exports the live array. Only `'improved-gib-physics'` is on by default:
@@ -116,6 +117,7 @@ export const featureFlags: FeatureFlag[] = [
   // 'correct-touch-grenades',     // grenades disappear on SKY contact
   'improved-gib-physics',
   // 'draw-bullet-hole-decals',    // decal events on bullet impacts
+  // 'unpadded-link-boxes',        // no link padding, no wider item boxes
 ];
 ```
 
@@ -134,7 +136,7 @@ if (this.game.hasFeature('monsters-dangerous-liquids')) {
 }
 ```
 
-**Enabling extra flags in a mod** — push into the live array early in your mod's entry point (see `hellwave/GameAPI.ts` for a real example):
+**Enabling extra flags in a mod** — push into the live array early in your mod's entry point, before any entity is created:
 
 ```typescript
 import { featureFlags } from '../id1/featureFlags.ts';
@@ -192,7 +194,7 @@ Originally, Quake did not support client-side game code. In this project we also
 A couple of things I spotted or I’m unhappy with
 
 * [X] applyBackpack: currentammo not updated --> fixed by the new client code
-* [ ] cvars: move game related cvars fully into the GameModule, less game duties on the engine
+* [X] cvars: move game related cvars fully into the GameModule, less game duties on the engine --> `teamplay` was the last one the engine registered
 * [X] BaseEntity: make state definitions static, right now it’s bloating up the memory footprint
 
 ### Entities
@@ -206,6 +208,7 @@ A couple of things I spotted or I’m unhappy with
 * [X] implement a more lean Sbar/HUD
   * [X] implement intermission, finale etc. screens
 * [X] move more of the effect handling from the engine to the game code
+  * [X] explosions, impacts, splashes and lightning are client events (`clientEvent.EMIT_EXPLOSION` and the rest), drawn by `client/EffectEvents.ts` from the engine's `Effects` primitives; nail impacts tink and ricochet again
 * [X] implement damage effects (red flash)
 * [X] implement powerup effects (quad, invis etc.)
 * [ ] handle things like gibbing, bubbles etc. on the client-side only
@@ -258,7 +261,7 @@ An Entity is sitting on top of an Edict. The Entity class will provide logic and
 
 Entities have a `classname` apart from the JavaScript class name. This classname will be used by the editor to place entities into the world.
 
-However, the engine reads from a set of must be defined properties. `BaseEntity` is defining all of them.
+The engine reads and calls a set of members declared by its `ServerEntity` interface (`source/shared/ServerEntity.ts`, re-exported by `GameInterfaces.ts`); `BaseEntity` declares `implements ServerEntity`, so `npm run typecheck` reports drift. `ServerGameAPI.prepareEntity` returns the entity it created and the engine attaches it to the edict. What the engine hands back (`edict.entity`, `trace.entity`, the lookups) is typed as `ServerEntity`: `BaseEntity.fromEngine(...)` narrows it to id1's class.
 
 ### Core Classes
 
@@ -310,7 +313,7 @@ These base classes make it easy to create new entities with common behaviors:
   * Engine will communicate with the game through `ServerGameAPI` calling methods like `ClientConnect` and `ClientDisconnect`, but also with entities directly through methods such as `touch` and `think`.
   * Game will communicate mainly through the `ServerEngineAPI` object which is augmented by lots of methods declared on `BaseEntity`.
 * The contract
-  * The methods and fields the engine relies on are `ServerGameInterface` (server) and `ClientGameInterface` (client) in the engine's `source/shared/GameInterfaces.ts`. `ServerGameAPI` and `ClientGameAPI` declare `implements` on them and `main.ts` asserts `satisfies GameModuleInterface`, so `npm run typecheck` reports any drift. The engine's `docs/game-module-contract.md` has the call order and says who writes which field.
+  * The methods and fields the engine relies on are `ServerGameInterface` (server), `ClientGameInterface` (client) and `ServerEntity` (each server entity) in the engine's `source/shared/GameInterfaces.ts`. `ServerGameAPI`, `ClientGameAPI` and `BaseEntity` declare `implements` on them and `main.ts` asserts `satisfies GameModuleInterface`, so `npm run typecheck` reports any drift. The engine's `docs/game-module-contract.md` has the call order and says who writes which field.
   * Anything not listed there is internal to the game. Map lists and "start a server" entries are not part of the contract: a game's client menus own that data and build their pages from it.
 
 ### Loading the GameModule
@@ -421,7 +424,7 @@ static override _initStates(): void {
 
 #### Registering New Entities
 
-For a mod, extend `ServerGameAPI` and supply a new `_entityRegistry` that spreads the id1 classes and adds your own. See `hellwave/GameAPI.ts` for a complete real-world example:
+For a mod, extend `ServerGameAPI` and supply a new `_entityRegistry` that spreads the id1 classes and adds your own:
 
 ```typescript
 import { entityClasses as id1EntityClasses, ServerGameAPI as id1ServerGameAPI } from '../id1/GameAPI.ts';
@@ -521,3 +524,7 @@ The server has to run every edict and it will run every edict, when certain cond
 * When a spawned client disconnects, is kicked, or the server shuts down, the server is calling:
   * `ServerGameAPI.ClientDisconnect`
   * It is not called for a client that never finished spawning, nor for a client the engine drops because its connection failed.
+
+* When a player uses the `give` cheat, the server asks `ServerGameAPI.canGive(classname)`: id1 hands out items and weapons (`item_*`, `weapon_*`), nothing else.
+
+* When a player uses the `ent_create` cheat, the server asks `ServerGameAPI.canSpawn(classname)`: id1 lets it place monsters (`monster_*`), nothing else.

@@ -1,15 +1,15 @@
-/* eslint-disable jsdoc/require-returns, jsdoc/require-yields */
+/* eslint-disable jsdoc/require-returns */
 
-import type { ParsedQC, SerializedData, ServerEdict, ServerEngineAPI } from '../../../shared/GameInterfaces.ts';
-import type { ServerEdict as RuntimeServerEdict } from '../../../engine/server/Edict.ts';
+import type { ClientEdict, ParsedQC, SerializedData, ServerEdict, ServerEngineAPI, ServerEntity } from '../../../shared/GameInterfaces.ts';
 import type { ServerGameAPI } from '../GameAPI.ts';
 import type { Sub } from './Subs.ts';
 import type { DamageHandler } from './Weapons.ts';
 
 import Q from '../../../shared/Q.ts';
 import Vector from '../../../shared/Vector.ts';
-import { attn, content, damage, dead, effect, flags, moveType, solid, waterlevel } from '../Defs.ts';
-import { serializableObject, serializable, Serializer, type SerializableRecord, indexed } from '../helper/MiscHelpers.ts';
+import { attn, channel, content, damage, dead, effect, flags, moveType, solid, waterlevel } from '../Defs.ts';
+import { serializableObject, serializable, Serializer, type SerializableRecord } from '../helper/MiscHelpers.ts';
+import { featureFlags } from '../featureFlags.ts';
 
 type ScheduledThinkCallback<T extends BaseEntity = BaseEntity> = (this: T, entity: T) => void;
 type TraceResult = ReturnType<ServerEngineAPI['Traceline']>;
@@ -61,7 +61,7 @@ class ScheduledThink {
  * Legacy JS subclasses can still add fields in _declareFields() while the port is in flight.
  */
 @serializableObject
-export default abstract class BaseEntity {
+export default abstract class BaseEntity implements ServerEntity {
   /** The classname of the entity referenced by maps. Must be set. */
   public static classname: string;
 
@@ -99,6 +99,13 @@ export default abstract class BaseEntity {
   @serializable absmin = new Vector();
   @serializable absmax = new Vector();
   @serializable size = new Vector();
+
+  /**
+   * How much wider the engine makes the absolute box when it links this entity (`ServerEntity.linkPadding`). Quake's
+   * 1 unit on every side: movement stops an epsilon short of a box, so a touch has to reach that far. Derived from the
+   * class, not saved; `null` with the feature flag `unpadded-link-boxes`.
+   */
+  linkPadding: Vector | null = BaseEntity._linkPadding(new Vector(1.0, 1.0, 1.0));
   @serializable velocity = new Vector();
   @serializable avelocity = new Vector();
   @serializable movetype = moveType.MOVETYPE_NONE;
@@ -140,9 +147,9 @@ export default abstract class BaseEntity {
   @serializable goalentity: BaseEntity | null = null;
   @serializable killtarget: string | null = null;
   /** Sender. The target entity this entity will interact with. */
-  @serializable @indexed target: string | null = null;
+  @serializable target: string | null = null;
   /** Recipient. The name of this entity for other entities to target. */
-  @serializable @indexed targetname: string | null = null;
+  @serializable targetname: string | null = null;
   @serializable movedir = new Vector();
 
   @serializable deadflag = dead.DEAD_NO;
@@ -251,6 +258,14 @@ export default abstract class BaseEntity {
    * This will only be called if the entity is placed in the map!
    */
   protected _precache(): void {
+  }
+
+  /**
+   * @param padding The padding Quake gives the entity when it links it.
+   * @returns The padding, or `null` when the game links entities with their bare boxes (`unpadded-link-boxes`).
+   */
+  protected static _linkPadding(padding: Vector): Vector | null {
+    return featureFlags.includes('unpadded-link-boxes') ? null : padding;
   }
 
   /**
@@ -569,32 +584,32 @@ export default abstract class BaseEntity {
   }
 
   /**
+   * This game's class of an entity the engine hands back as `ServerEntity` (`edict.entity`, `trace.entity`, the edict
+   * lookups). Every server entity of this game is a `BaseEntity`, so this narrows the type and nothing else; it is the
+   * one place in id1 that does.
+   * @returns The entity, or `null` when there is none.
+   */
+  static fromEngine(entity: ServerEntity | ClientEdict | null): BaseEntity | null {
+    if (entity instanceof BaseEntity) {
+      return entity;
+    }
+
+    console.assert(entity === null, 'the engine hands the server game only its own entities');
+    return null;
+  }
+
+  /**
    * Compare this entity against another entity or edict.
    */
   equals(otherEntity: BaseEntity | ServerEdict | null): boolean {
-    if (this.edict === null) {
+    const candidate = otherEntity instanceof BaseEntity ? otherEntity : BaseEntity.fromEngine(otherEntity?.entity ?? null);
+    const edict = this.edict;
+
+    if (edict === null || candidate === null || candidate.edict === null) {
       return false;
     }
 
-    let candidate: BaseEntity | null = null;
-
-    if (otherEntity instanceof BaseEntity) {
-      candidate = otherEntity;
-    } else if (otherEntity !== null) {
-      if (otherEntity.entity === null) {
-        return false;
-      }
-
-      const entity = otherEntity.entity!;
-      console.assert(entity instanceof BaseEntity, 'ServerEdict.entity must reference a BaseEntity instance');
-      candidate = entity as unknown as BaseEntity;
-    }
-
-    if (candidate === null || candidate.edict === null) {
-      return false;
-    }
-
-    return this.edict!.equals(candidate.edict! as RuntimeServerEdict);
+    return edict.equals(candidate.edict);
   }
 
   /**
@@ -673,7 +688,7 @@ export default abstract class BaseEntity {
    */
   startSound(soundChannel: number, sfxName: string, volume = 1.0, attenuation = attn.ATTN_NORM): void {
     this.engine.PrecacheSound(sfxName);
-    this.engine.StartSound(this.edict! as RuntimeServerEdict, soundChannel, sfxName, volume, attenuation);
+    this.engine.StartSound(this.edict!, soundChannel, sfxName, volume, attenuation);
   }
 
   /**
@@ -717,18 +732,8 @@ export default abstract class BaseEntity {
     const entityRecord = this as Record<string, unknown>;
 
     for (const property of Object.keys(entityRecord)) {
-      // decorated fields might need game and engine
-      if (property === 'game' || property === 'engine') {
-        continue;
-      }
-
       entityRecord[property] = null;
     }
-
-    this.game.entityIndex.freeEntity(this);
-
-    this.game = null!;
-    this.engine = null!;
   }
 
   /**
@@ -774,6 +779,20 @@ export default abstract class BaseEntity {
   }
 
   /**
+   * Called by the engine's toss and step physics when this entity falls or moves into a liquid: Quake's splash.
+   */
+  enteringWater(_contents: content): void {
+    this.startSound(channel.CHAN_AUTO, 'misc/h2ohit1.wav');
+  }
+
+  /**
+   * Called by the engine's toss and step physics when this entity comes out of a liquid: the same splash.
+   */
+  leavingWater(_contents: content): void {
+    this.startSound(channel.CHAN_AUTO, 'misc/h2ohit1.wav');
+  }
+
+  /**
    * Called when a player or actor interacts with this entity via +use.
    */
   interact(_interactingEntity: BaseEntity): void {
@@ -800,15 +819,14 @@ export default abstract class BaseEntity {
    * Find the next entity matching a field/value pair.
    */
   findNextEntityByFieldAndValue(field: string, value: string, lastEntity: BaseEntity | null = this, loopSearch = false): BaseEntity | null {
-    const lastEntityId = lastEntity?.edictId;
-    const edict = this.engine.FindByFieldAndValue(field, value, lastEntityId !== undefined ? lastEntityId + 1 : 0);
-    if (edict === null || edict.entity === null) {
+    const edict = this.engine.FindByFieldAndValue(field, value, lastEntity?.edict ?? null);
+    const entity = BaseEntity.fromEngine(edict?.entity ?? null);
+
+    if (entity === null) {
       return loopSearch ? this.findFirstEntityByFieldAndValue(field, value) : null;
     }
 
-    const entity = edict.entity!;
-    console.assert(entity instanceof BaseEntity, 'FindByFieldAndValue must return BaseEntity-backed edicts');
-    return entity as unknown as BaseEntity;
+    return entity;
   }
 
   /**
@@ -816,27 +834,21 @@ export default abstract class BaseEntity {
    */
   findFirstEntityByFieldAndValue(field: string, value: string): BaseEntity | null {
     const edict = this.engine.FindByFieldAndValue(field, value);
-    if (edict === null || edict.entity === null) {
-      return null;
-    }
-
-    const entity = edict.entity!;
-    console.assert(entity instanceof BaseEntity, 'FindByFieldAndValue must return BaseEntity-backed edicts');
-    return entity as unknown as BaseEntity;
+    return BaseEntity.fromEngine(edict?.entity ?? null);
   }
 
   /**
-   * Yield all entities matching a field/value pair.
+   * Walks the entities whose field holds the value. The walk is lazy and sees entities spawned or removed while it
+   * runs: collect it with `Array.from` to act on a fixed list.
+   * @yields Each matching entity.
    */
-  *findAllEntitiesByFieldAndValue(field: string, value: string): IterableIterator<BaseEntity> {
-    for (const edict of this.engine.FindAllByFieldAndValue(field, value)) {
-      if (edict.entity === null) {
-        continue;
-      }
+  *iterateAllEntitiesByFieldAndValue(field: string, value: string): IterableIterator<BaseEntity> {
+    for (const edict of this.engine.IterateByFieldAndValue(field, value)) {
+      const entity = BaseEntity.fromEngine(edict.entity);
 
-      const entity = edict.entity!;
-      console.assert(entity instanceof BaseEntity, 'FindAllByFieldAndValue must return BaseEntity-backed edicts');
-      yield entity as unknown as BaseEntity;
+      if (entity !== null) {
+        yield entity;
+      }
     }
   }
 
@@ -844,7 +856,7 @@ export default abstract class BaseEntity {
    * Return the next best client target from the engine helper.
    */
   getNextBestClient(): BaseEntity | null {
-    return (this.edict!.getNextBestClient()?.entity || null) as BaseEntity | null;
+    return BaseEntity.fromEngine(this.edict!.getNextBestClient()?.entity ?? null);
   }
 
   /**
@@ -853,7 +865,7 @@ export default abstract class BaseEntity {
   tracelineToEntity(target: BaseEntity, ignoreMonsters: boolean): TraceResult {
     const start = this.origin.copy().add(this.view_ofs);
     const end = target.origin.copy().add(target.view_ofs);
-    return this.engine.Traceline(start, end, ignoreMonsters, this.edict! as RuntimeServerEdict);
+    return this.engine.Traceline(start, end, ignoreMonsters, this.edict!);
   }
 
   /**
@@ -861,14 +873,14 @@ export default abstract class BaseEntity {
    */
   tracelineToVector(target: Vector, ignoreMonsters: boolean): TraceResult {
     const start = this.origin.copy().add(this.view_ofs);
-    return this.engine.Traceline(start, target, ignoreMonsters, this.edict! as RuntimeServerEdict);
+    return this.engine.Traceline(start, target, ignoreMonsters, this.edict!);
   }
 
   /**
    * Trace between two world-space points.
    */
   traceline(origin: Vector, target: Vector, ignoreMonsters: boolean): TraceResult {
-    return this.engine.Traceline(origin, target, ignoreMonsters, this.edict! as RuntimeServerEdict);
+    return this.engine.Traceline(origin, target, ignoreMonsters, this.edict!);
   }
 
   /**

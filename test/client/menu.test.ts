@@ -11,6 +11,7 @@ await import('../../GameAPI.ts');
 
 const { K } = await import('../../../../shared/Keys.ts');
 const { default: Id1Menu } = await import('../../client/Menu.ts');
+const { intermissionMode } = await import('../../Defs.ts');
 
 type Widget<T extends MenuItem> = abstract new (...args: never[]) => T;
 
@@ -109,7 +110,7 @@ void describe('Id1Menu.Init', () => {
   void test('singleplayer page starts a new game, disconnecting first if a server is active', async () => {
     const { engine, pages } = await initId1Menu();
     const singlePlayerPage = pageNamed(pages, 'singleplayer');
-    engine.SV.active = true;
+    engine.Session.hosting = true;
 
     void itemAt(singlePlayerPage, 0, Action).action();
 
@@ -127,13 +128,13 @@ void describe('Id1Menu.Init', () => {
     assert.equal(engine.Menu.IsOpen('save'), false);
 
     // Hosting, but mid-intermission.
-    engine.SV.active = true;
-    engine.CL.intermission = true;
+    engine.Session.hosting = true;
+    engine.Session.intermission = intermissionMode.MAP_EXIT;
     void itemAt(singlePlayerPage, 2, Action).action();
     assert.equal(engine.Menu.IsOpen('save'), false);
 
     // Hosting, not mid-intermission, single player.
-    engine.CL.intermission = false;
+    engine.Session.intermission = intermissionMode.NONE;
     void itemAt(singlePlayerPage, 2, Action).action();
     assert.equal(engine.Menu.IsOpen('save'), true);
   });
@@ -227,6 +228,16 @@ void describe('Id1Menu.Init', () => {
     assert.equal(popped, true);
   });
 
+  // Quake's default.cfg binds `help` to F1; it was lost in the menu rework.
+  void test('the help command opens the help page from outside the menu', async () => {
+    const { engine } = await initId1Menu();
+    const help = engine.commands.get('help');
+
+    assert.ok(help, 'a help command is registered');
+    await help();
+    assert.equal(engine.Menu.IsOpen('help'), true);
+  });
+
   void test('quit page confirms on Y and cancels on N', async () => {
     const { engine, pages } = await initId1Menu();
     const quitPage = pageNamed(pages, 'quit');
@@ -283,11 +294,11 @@ void describe('Id1Menu.Init', () => {
     const multiplayerPage = pageNamed(pages, 'multiplayer');
     const joinAction = itemAt(multiplayerPage, -1, Action);
 
-    engine.CL.connected = false;
+    engine.Session.connected = false;
     multiplayerPage.onEnter();
     assert.equal(joinAction.label, 'Join Game');
 
-    engine.CL.connected = true;
+    engine.Session.connected = true;
     multiplayerPage.onEnter();
     assert.equal(joinAction.label, 'Accept Changes');
   });
@@ -298,7 +309,7 @@ void describe('Id1Menu.Init', () => {
     const joinAction = itemAt(multiplayerPage, -1, Action);
 
     engine.Menu.Open('multiplayer');
-    engine.CL.connected = false;
+    engine.Session.connected = false;
     multiplayerPage.onEnter();
 
     void joinAction.action();
@@ -306,7 +317,7 @@ void describe('Id1Menu.Init', () => {
 
     engine.Menu.Clear();
     engine.Menu.Open('multiplayer');
-    engine.CL.connected = true;
+    engine.Session.connected = true;
     multiplayerPage.onEnter();
 
     void joinAction.action();
@@ -320,7 +331,7 @@ void describe('Id1Menu.Init', () => {
     const multiplayerPage = pageNamed(pages, 'multiplayer');
     const joinAction = itemAt(multiplayerPage, -1, Action);
 
-    engine.CL.connected = true; // so action() just closes the menu instead of pushing launch_server
+    engine.Session.connected = true; // so action() just closes the menu instead of pushing launch_server
     multiplayerPage.onEnter(); // pre-fills name/color from the cvars above, unmodified since
 
     void joinAction.action();
@@ -393,6 +404,20 @@ void describe('Id1Menu.Init with classicFrontend: false', () => {
     const { pages } = await initId1Menu({ classicFrontend: false });
 
     assert.deepEqual([...pages.keys()].sort(), ['alert', 'keys', 'options', 'quit']);
+  });
+
+  void test('registers no help command, since it builds no help page', async () => {
+    const { engine } = await initId1Menu({ classicFrontend: false });
+
+    assert.equal(engine.commands.has('help'), false);
+  });
+
+  void test('shows no sell screen, since it has no help page to show', async () => {
+    const { engine } = await initId1Menu({ classicFrontend: false });
+
+    Id1Menu.ShowSellScreen(asClientEngineAPI(engine));
+
+    assert.equal(engine.Menu.IsOpen(), false);
   });
 
   void test('does not set a root page, leaving that to the mod that replaces the front end', async () => {

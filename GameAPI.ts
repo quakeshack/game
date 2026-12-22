@@ -10,7 +10,7 @@ import type {
 
 import { InfoPlayerStart, InfoPlayerStart2, InfoPlayerStartCoop, InfoPlayerStartDeathmatch, PlayerEntity, TelefragTriggerEntity } from './entity/Player.ts';
 import { BodyqueEntity, WorldspawnEntity } from './entity/Worldspawn.ts';
-import { spawnflags } from './Defs.ts';
+import { cvarFlags, spawnflags } from './Defs.ts';
 import { featureFlags, type FeatureFlag } from './featureFlags.ts';
 import * as misc from './entity/Misc.ts';
 import * as door from './entity/props/Doors.ts';
@@ -43,7 +43,6 @@ import GameStats from './helper/GameStats.ts';
 import EntityRegistry from './helper/Registry.ts';
 import type { EntityClass } from './entity/BaseEntity.ts';
 import * as miscProps from './entity/props/Misc.ts';
-import EntityIndex from './helper/EntityIndex.ts';
 import * as toolEntities from './entity/scripting/Tools.ts';
 import { serverEvents } from './Events.ts';
 
@@ -59,17 +58,13 @@ interface GameDefinedCvarMap {
   skill: Cvar | null;
   deathmatch: Cvar | null;
   coop: Cvar | null;
+  teamplay: Cvar | null;
 }
 
 interface EngineCvarMap {
-  teamplay: Cvar | null;
   gravity: Cvar | null;
   nextmap: Cvar | null;
 }
-
-type MutableServerEdict = Omit<ServerEdict, 'entity'> & {
-  entity: BaseEntity | null;
-};
 
 export const entityClasses: readonly EntityClass[] = [
   WorldspawnEntity,
@@ -221,6 +216,7 @@ export class ServerGameAPI implements ServerGameInterface {
     skill: null,
     deathmatch: null,
     coop: null,
+    teamplay: null,
   };
 
   _serializer: Serializer<ServerGameAPI>;
@@ -277,9 +273,6 @@ export class ServerGameAPI implements ServerGameInterface {
 
   /** Functions to be called when shutting down the game. */
   _shutdownHooks: Array<() => void>;
-
-  /** Index for quickly looking up entities by their fields. */
-  readonly entityIndex = new EntityIndex();
 
   /**
    * Invoked by spawning a server or a changelevel. It will initialize the global game state.
@@ -342,7 +335,6 @@ export class ServerGameAPI implements ServerGameInterface {
 
   _lookupCvars(): EngineCvarMap {
     return {
-      teamplay: this.engine.GetCvar('teamplay'),
       gravity: this.engine.GetCvar('sv_gravity'),
       nextmap: this.engine.GetCvar('sv_nextmap'),
     };
@@ -354,7 +346,8 @@ export class ServerGameAPI implements ServerGameInterface {
   }
 
   get teamplay(): number {
-    return this._cvars.teamplay!.value;
+    const cvars = (this.constructor as typeof ServerGameAPI)._cvars;
+    return cvars.teamplay!.value;
   }
 
   get timelimit(): number {
@@ -459,6 +452,46 @@ export class ServerGameAPI implements ServerGameInterface {
   }
 
   /**
+   * The `give` cheat hands out items and weapons, by Quake's classnames (`item_*`, `weapon_*`).
+   * @returns True when the class may be given.
+   */
+  canGive(classname: string): boolean {
+    return classname.startsWith('item_') || classname.startsWith('weapon_');
+  }
+
+  /**
+   * The `ent_create` cheat places monsters, by Quake's classnames (`monster_*`).
+   * @returns True when the class may be created.
+   */
+  canSpawn(classname: string): boolean {
+    return classname.startsWith('monster_');
+  }
+
+  /**
+   * The game is played in teams while `teamplay` is on; with it off `say_team` reaches everybody.
+   * @returns True while `teamplay` is on.
+   */
+  usesTeams(): boolean {
+    return this.teamplay !== 0;
+  }
+
+  /**
+   * With `teamplay` on, players of the same team (pants color + 1, set by the `color` command) are teammates. A player
+   * with no team (`team` 0) has none.
+   * @returns True when both play on the same team.
+   */
+  areTeammates(first: ServerEdict, second: ServerEdict): boolean {
+    if (this.teamplay === 0) {
+      return false;
+    }
+
+    const firstEntity = first.entity;
+    const secondEntity = second.entity;
+
+    return firstEntity !== null && secondEntity !== null && firstEntity.team > 0 && firstEntity.team === secondEntity.team;
+  }
+
+  /**
    * Exit deathmatch games upon conditions.
    */
   checkRules(playerEntity: PlayerEntity): void {
@@ -482,7 +515,7 @@ export class ServerGameAPI implements ServerGameInterface {
 
   _initNextMap(): void {
     const setNextmap = (): void => {
-      if (this.engine.maxplayers === 1) {
+      if (this.engine.maxPlayers === 1) {
         return;
       }
 
@@ -537,7 +570,7 @@ export class ServerGameAPI implements ServerGameInterface {
 
     const playerClassname = PlayerEntity.classname;
     console.assert(typeof playerClassname === 'string', 'PlayerEntity.classname must be defined');
-    for (const player of this.engine.FindAllByFieldAndValue('classname', playerClassname!)) {
+    for (const player of this.engine.IterateByFieldAndValue('classname', playerClassname!)) {
       const playerEntity = player.entity;
       if (!(playerEntity instanceof PlayerEntity)) {
         continue;
@@ -575,52 +608,45 @@ export class ServerGameAPI implements ServerGameInterface {
     return true;
   }
 
-  prepareEntity(edict: ServerEdict, classname: string, initialData: EdictData = {}): boolean {
+  prepareEntity(edict: ServerEdict, classname: string, initialData: EdictData = {}): BaseEntity | null {
     const entityRegistry = (this.constructor as typeof ServerGameAPI)._entityRegistry;
 
     if (!entityRegistry.has(classname)) {
       this.engine.ConsoleWarning(`ServerGameAPI.prepareEntity: no entity factory for ${classname}!\n`);
       this._missingEntityClassStats[classname] = (this._missingEntityClassStats[classname] || 0) + 1;
-      return false;
+      return null;
     }
 
     if (!this._isPreparingEntityAllowed(classname, initialData)) {
-      return false;
+      return null;
     }
 
     const entityClass = entityRegistry.get(classname);
     if (entityClass === null) {
       this.engine.ConsoleWarning(`ServerGameAPI.prepareEntity: no entity class for ${classname}!\n`);
-      return false;
+      return null;
     }
 
-    let entity: BaseEntity;
-    if (edict.entity !== null && edict.entity.classname === classname) {
-      entity = edict.entity as unknown as BaseEntity;
-    } else {
-      entity = new entityClass(edict, this);
-    }
-
-    const runtimeEdict = edict as unknown as MutableServerEdict;
-    runtimeEdict.entity = entity;
+    const existingEntity = BaseEntity.fromEngine(edict.entity);
+    const entity = existingEntity?.classname === classname ? existingEntity : new entityClass(edict, this);
 
     entity.initializeEntity();
 
     entity.assignInitialData(initialData);
     entity.precacheEntity();
 
-    return true;
+    return entity;
   }
 
   spawnPreparedEntity(edict: ServerEdict): boolean {
-    if (edict.entity === null) {
-      this.engine.ConsoleError('ServerGameAPI.prepareEntity: no entity class instance set!\n');
+    const entity = BaseEntity.fromEngine(edict.entity);
+
+    if (entity === null) {
+      this.engine.ConsoleError('ServerGameAPI.spawnPreparedEntity: no entity class instance set!\n');
       return false;
     }
 
-    this.entityIndex.reindexEntity('classname', null, edict.entity.classname, edict.entity as BaseEntity);
-
-    edict.entity.spawn();
+    entity.spawn();
     return true;
   }
 
@@ -655,7 +681,6 @@ export class ServerGameAPI implements ServerGameInterface {
     const cvars = (this.constructor as typeof ServerGameAPI)._cvars;
     const coop = cvars.coop!;
     const deathmatch = cvars.deathmatch!;
-    const skill = cvars.skill!;
 
     this.mapname = mapname;
     this.serverflags = serverflags;
@@ -665,16 +690,12 @@ export class ServerGameAPI implements ServerGameInterface {
       deathmatch.set(false);
     }
 
-    skill.set(Math.max(0, Math.min(3, Math.floor(skill.value))));
-
     this.stats.subscribeToEvents();
     this._precacheResources();
     this._initNextMap();
   }
 
   shutdown(_isCrashShutdown: boolean): void {
-    this.entityIndex.clear();
-
     this.bodyque_head = null;
     this.worldspawn = null;
     this.lastspawn = null;
@@ -698,9 +719,10 @@ export class ServerGameAPI implements ServerGameInterface {
     cvars.fraglimit = serverEngineAPI.RegisterCvar('fraglimit', '0');
     cvars.timelimit = serverEngineAPI.RegisterCvar('timelimit', '0');
     cvars.noexit = serverEngineAPI.RegisterCvar('noexit', '0');
-    cvars.skill = serverEngineAPI.RegisterCvar('skill', '1');
+    cvars.skill = serverEngineAPI.RegisterCvar('skill', '1', 0, null, { min: 0, max: 3, integer: true });
     cvars.deathmatch = serverEngineAPI.RegisterCvar('deathmatch', '0');
     cvars.coop = serverEngineAPI.RegisterCvar('coop', '0');
+    cvars.teamplay = serverEngineAPI.RegisterCvar('teamplay', '0', cvarFlags.SERVER, 'Team play: players with the same pants color are a team (1: teammates take no damage, 2: they do).');
 
     this._entityRegistry.initializeAll(serverEngineAPI);
   }

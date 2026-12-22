@@ -45,7 +45,7 @@ export class PlayerClientEdictHandler extends BaseClientEdictHandler {
     const shots = this.clientEdict.muzzleFlashCount;
     const fresh = this.#shotsSeen === null ? 0 : shots - this.#shotsSeen;
     // the shot was stamped with the clock as it stood when the frame began to read messages, so by now it is one frame old whatever happened
-    const recent = this.engine.CL.time - this.clientEdict.muzzleFlashTime < SHOT_FRESH_TIME + this.engine.CL.frametime;
+    const recent = this.engine.Time.local - this.clientEdict.muzzleFlashTime < SHOT_FRESH_TIME + this.engine.Time.frame;
 
     this.#shotsSeen = shots;
     this._newShots = fresh > 0 && recent ? fresh : 0;
@@ -81,23 +81,23 @@ export class PlayerClientEdictHandler extends BaseClientEdictHandler {
     const extendedItems = extended?.items ?? 0;
 
     if ((+extendedItems & items.IT_QUAD) !== 0) {
-      const dynamicLight = this.engine.AllocDlight(this.clientEdict.num);
+      const dynamicLight = this.engine.AllocateDynamicLight(this.clientEdict.num);
 
       dynamicLight.color = new Vector(...this.engine.IndexToRGB(colors.HUD_CSHIFT_POWERUP_QUAD));
       dynamicLight.origin = this.clientEdict.origin.copy();
       dynamicLight.radius = 295 + Math.random() * 5;
-      dynamicLight.die = this.engine.CL.time + 0.1;
+      dynamicLight.die = this.engine.Time.local + 0.1;
     } else if ((+extendedItems & items.IT_INVULNERABILITY) !== 0) {
-      const dynamicLight = this.engine.AllocDlight(this.clientEdict.num);
+      const dynamicLight = this.engine.AllocateDynamicLight(this.clientEdict.num);
 
       dynamicLight.color = new Vector(...this.engine.IndexToRGB(colors.HUD_CSHIFT_POWERUP_INVULN));
       dynamicLight.origin = this.clientEdict.origin.copy();
       dynamicLight.radius = 295 + Math.random() * 5;
-      dynamicLight.die = this.engine.CL.time + 0.1;
+      dynamicLight.die = this.engine.Time.local + 0.1;
     }
 
     if ((this.clientEdict.effects & effect.EF_MUZZLEFLASH) !== 0 || this._newShots > 0) {
-      const dynamicLight = this.engine.AllocDlight(this.clientEdict.num);
+      const dynamicLight = this.engine.AllocateDynamicLight(this.clientEdict.num);
       const flashOrigin = new Vector();
 
       if (this.engine.GetMuzzleFlashOrigin(this.clientEdict, flashOrigin)) {
@@ -113,7 +113,7 @@ export class PlayerClientEdictHandler extends BaseClientEdictHandler {
       }
       dynamicLight.radius = 200.0 + Math.random() * 32.0;
       dynamicLight.minlight = 32.0;
-      dynamicLight.die = this.engine.CL.time + 0.2;
+      dynamicLight.die = this.engine.Time.local + 0.2;
       dynamicLight.color = new Vector(1.0, 0.95, 0.85);
     }
   }

@@ -1,5 +1,5 @@
 import type { ClientEngineAPI } from '../../../../engine/client/ClientEngineAPI.ts';
-import type { ClientEdict, ClientEventValue, PostProcessPulseDescriptor, PostProcessPulseOptions, PostProcessStack, PostProcessStackOptions } from '../../../../shared/GameInterfaces.ts';
+import type { ClientEdict, ClientEventValue, CvarOptions, PostProcessPulseDescriptor, PostProcessPulseOptions, PostProcessStack, PostProcessStackOptions } from '../../../../shared/GameInterfaces.ts';
 
 import Vector from '../../../../shared/Vector.ts';
 
@@ -62,7 +62,7 @@ interface MockMenuAPI {
   LoadTranslatablePic(lumpName: string): Promise<MockTexture>;
   readonly mouseX: number;
   readonly mouseY: number;
-  toScreenPosition(x: number, y: number): { x: number; y: number };
+  ToScreenPosition(x: number, y: number): { x: number; y: number };
   readonly viewportScale: number;
   Print(cx: number, cy: number, str: string): void;
   PrintWhite(cx: number, cy: number, str: string): void;
@@ -105,6 +105,12 @@ interface MockCvar {
   name: string;
   string: string;
   value: number;
+  /** Lower end of the declared range (`RegisterCvar`'s options), `null` when there is none. */
+  min: number | null;
+  /** Upper end of the declared range, `null` when there is none. */
+  max: number | null;
+  /** The value waiting for the next map; the mock never latches, a test sets it. */
+  pending: string | null;
   set(value: CvarInput): MockCvar;
   free(): void;
 }
@@ -145,6 +151,12 @@ export interface MockSound {
   play(): void;
 }
 
+/** One call of a `ClientEngineAPI.Effects` primitive, by its name, with what it was given. */
+export interface MockEffectCall {
+  readonly name: string;
+  readonly args: readonly ClientEventValue[];
+}
+
 export interface MockEventBus {
   subscribe(eventName: string, handler: (...args: readonly ClientEventValue[]) => void): () => void;
   publish(eventName: string, ...args: readonly ClientEventValue[]): void;
@@ -158,29 +170,35 @@ interface MockViewRect {
   height: number;
 }
 
-interface MockClientState {
-  gametime: number;
-  frametime: number;
+interface MockTimeState {
+  local: number;
+  game: number;
+  frame: number;
+}
+
+interface MockViewState {
+  angles: Vector;
+  origin: Vector;
+  contents: number;
   entityNum: number;
-  intermission: boolean;
-  intermissionState: number;
-  levelname: string;
-  maxclients: number;
-  time: number;
+  size: number;
+  rect: MockViewRect;
+  CalculateDefault(input: unknown, result: unknown): void;
+}
+
+interface MockSessionState {
   connected: boolean;
   paused: boolean;
-  viewContents: number;
-  viewangles: Vector;
-  vieworigin: Vector;
-  score(index: number): MockClientScore;
+  hosting: boolean;
+  maxClients: number;
+  levelName: string;
+  /** An `intermissionMode`, written by `SetIntermission` like the engine's. */
+  intermission: number;
+  SetIntermission(mode: number): void;
+  GetScore(slot: number): MockClientScore;
 }
 
 interface MockScreenState {
-  viewsize: number;
-  viewRect: MockViewRect;
-}
-
-interface MockVideoState {
   width: number;
   height: number;
 }
@@ -201,12 +219,13 @@ export interface MockSpawnedClientEntity {
   spawn(): void;
 }
 
-interface MockClientEngineOverrides extends Partial<Omit<MockClientEngine, 'VID' | 'SCR' | 'CL' | 'Multiplayer' | 'PostProcess'>> {
+interface MockClientEngineOverrides extends Partial<Omit<MockClientEngine, 'Screen' | 'View' | 'Time' | 'Session' | 'Multiplayer' | 'PostProcess' | 'Effects'>> {
   Multiplayer?: Partial<MockClientEngine['Multiplayer']>;
   PostProcess?: Partial<MockClientEngine['PostProcess']>;
-  VID?: Partial<MockVideoState>;
-  SCR?: Partial<Omit<MockScreenState, 'viewRect'>> & { viewRect?: Partial<MockViewRect> };
-  CL?: Partial<MockClientState>;
+  Screen?: Partial<MockScreenState>;
+  View?: Partial<Omit<MockViewState, 'rect'>> & { rect?: Partial<MockViewRect> };
+  Time?: Partial<MockTimeState>;
+  Session?: Partial<MockSessionState>;
 }
 
 interface MockClientEngineOptions {
@@ -226,6 +245,8 @@ export interface MockClientEngine {
   postProcessStacks: Array<{ stack: PostProcessStack; options: PostProcessStackOptions | undefined }>;
   postProcessPulses: Array<{ descriptor: PostProcessPulseDescriptor; options: PostProcessPulseOptions | undefined }>;
   rocketTrails: Array<{ start: Vector; end: Vector; type: number }>;
+  effectCalls: MockEffectCall[];
+  soundsAt: Array<{ sound: MockSound; origin: Vector; volume: number; attenuation: number }>;
   spawnedClientEntities: MockSpawnedClientEntity[];
   cvarSets: Array<[string, CvarInput]>;
   appendedConsoleText: string[];
@@ -238,9 +259,10 @@ export interface MockClientEngine {
   LoadBitmapFont(filename: string, config: MockBitmapFontConfig): Promise<MockBitmapFont>;
   LoadSound(name: string): MockSound;
   PlaySound(sound: MockSound): void;
+  PlaySoundAt(sound: MockSound, origin: Vector, volume?: number, attenuation?: number): void;
   RegisterCommand(name: string, handler: CommandHandler): void;
   UnregisterCommand(name: string): void;
-  RegisterCvar(name: string, value: string): MockCvar;
+  RegisterCvar(name: string, value: string, flags?: number, description?: string | null, options?: CvarOptions): MockCvar;
   GetCvar(name: string): MockCvar;
   SetCvar(name: string, value: string): MockCvar;
   ConsoleDebug(message: string): void;
@@ -249,27 +271,33 @@ export interface MockClientEngine {
   ConsoleWarning(message: string): void;
   IndexToRGB(index: number): [number, number, number];
   PlaceDecal(origin: Vector, normal: Vector, texture: MockTexture): void;
-  ModForName(name: string): { name: string };
+  GetModel(name: string): { name: string };
   SpawnClientEntity(classname: string, options?: { readonly persistent?: boolean }): MockSpawnedClientEntity;
-  AllocDlight(entityId: number): Record<string, ClientEventValue>;
+  AllocateDynamicLight(entityId: number): Record<string, ClientEventValue>;
   WorldToScreen(origin: Vector): Vector | null;
   GetViewmodelEntity(): ClientEdict | null;
   GetMuzzleFlashOrigin(entity: ClientEdict, outOrigin: Vector): boolean;
-  GetVisibleEntities(filter?: ((entity: ClientEdict) => boolean) | null): Generator<ClientEdict, void, void>;
+  IterateVisibleEntities(filter?: ((entity: ClientEdict) => boolean) | null): Generator<ClientEdict, void, void>;
   RocketTrail(start: Vector, end: Vector, type: number): void;
   AppendConsoleText(text: string): void;
-  VID: MockVideoState;
-  SCR: MockScreenState;
-  CL: MockClientState;
-  SV: { active: boolean };
-  View: {
-    calculateDefault(input: unknown, result: unknown): void;
+  Screen: MockScreenState;
+  View: MockViewState;
+  Time: MockTimeState;
+  Session: MockSessionState;
+  Effects: {
+    ParticleBurst(origin: Vector, color: number, count: number): void;
+    Explosion(origin: Vector): void;
+    ColorExplosion(origin: Vector, colorStart: number, colorLength: number): void;
+    BlobExplosion(origin: Vector): void;
+    LavaSplash(origin: Vector): void;
+    TeleportSplash(origin: Vector): void;
+    Beam(entityNum: number, model: { name: string }, start: Vector, end: Vector): void;
   };
   PostProcess: {
-    setStack(stack: PostProcessStack, options?: PostProcessStackOptions): void;
-    clearStack(channel?: string): void;
-    hasStack(channel?: string): boolean;
-    pulse(descriptor: PostProcessPulseDescriptor, options?: PostProcessPulseOptions): void;
+    SetStack(stack: PostProcessStack, options?: PostProcessStackOptions): void;
+    ClearStack(channel?: string): void;
+    HasStack(channel?: string): boolean;
+    Pulse(descriptor: PostProcessPulseDescriptor, options?: PostProcessPulseOptions): void;
   };
   Menu: MockMenuAPI;
   SaveSlots: {
@@ -591,10 +619,10 @@ export function createMockMenuAPI(): MockMenuAPI {
     },
     mouseX: 0,
     mouseY: 0,
-    // Resolved against the mock engine's default VID size (320x200, see baseEngine.VID below) --
+    // Resolved against the mock engine's default screen size (320x200, see baseEngine.Screen below) --
     // reflects whichever page is current, the same way the real M does, so a page that sets its
     // own (e.g. wider) viewport gets a matching scale/position here too.
-    toScreenPosition(x: number, y: number): { x: number; y: number } {
+    ToScreenPosition(x: number, y: number): { x: number; y: number } {
       const viewport = current()?.viewport ?? MenuViewport.classic;
       return viewport.toScreen(viewport.resolve(320, 200), x, y);
     },
@@ -651,6 +679,8 @@ export function createMockClientEngine(
   const postProcessStacks: Array<{ stack: PostProcessStack; options: PostProcessStackOptions | undefined }> = [];
   const postProcessPulses: Array<{ descriptor: PostProcessPulseDescriptor; options: PostProcessPulseOptions | undefined }> = [];
   const rocketTrails: Array<{ start: Vector; end: Vector; type: number }> = [];
+  const effectCalls: MockEffectCall[] = [];
+  const soundsAt: MockClientEngine['soundsAt'] = [];
   const spawnedClientEntities: MockSpawnedClientEntity[] = [];
   const cvarSets: Array<[string, CvarInput]> = [];
   const appendedConsoleText: string[] = [];
@@ -690,6 +720,9 @@ export function createMockClientEngine(
       name,
       string: normalizeCvarString(initialValue),
       value: normalizeCvarNumber(initialValue),
+      min: null,
+      max: null,
+      pending: null,
       set(value: CvarInput): MockCvar {
         this.string = normalizeCvarString(value);
         this.value = normalizeCvarNumber(value);
@@ -718,6 +751,8 @@ export function createMockClientEngine(
     postProcessStacks,
     postProcessPulses,
     rocketTrails,
+    effectCalls,
+    soundsAt,
     spawnedClientEntities,
     cvarSets,
     appendedConsoleText,
@@ -750,14 +785,22 @@ export function createMockClientEngine(
     PlaySound(sound: MockSound): void {
       sound.play();
     },
+    PlaySoundAt(sound: MockSound, origin: Vector, volume = 1.0, attenuation = 1.0): void {
+      soundsAt.push({ sound, origin: origin.copy(), volume, attenuation });
+    },
     RegisterCommand(name: string, handler: CommandHandler): void {
       commands.set(name, handler);
     },
     UnregisterCommand(name: string): void {
       commands.delete(name);
     },
-    RegisterCvar(name: string, value: string): MockCvar {
-      return getOrCreateCvar(name, value);
+    RegisterCvar(name: string, value: string, _flags = 0, _description: string | null = null, options: CvarOptions = {}): MockCvar {
+      const cvar = getOrCreateCvar(name, value);
+
+      cvar.min = options.min ?? null;
+      cvar.max = options.max ?? null;
+
+      return cvar;
     },
     GetCvar(name: string): MockCvar {
       return getOrCreateCvar(name, '0');
@@ -779,7 +822,7 @@ export function createMockClientEngine(
     },
     PlaceDecal(_origin: Vector, _normal: Vector, _texture: MockTexture): void {
     },
-    ModForName(name: string): { name: string } {
+    GetModel(name: string): { name: string } {
       return { name };
     },
     SpawnClientEntity(classname: string, options: { readonly persistent?: boolean } = {}): MockSpawnedClientEntity {
@@ -803,7 +846,7 @@ export function createMockClientEngine(
 
       return entity;
     },
-    AllocDlight(entityId: number): Record<string, ClientEventValue> {
+    AllocateDynamicLight(entityId: number): Record<string, ClientEventValue> {
       return { entityId };
     },
     WorldToScreen(origin: Vector): Vector {
@@ -815,7 +858,7 @@ export function createMockClientEngine(
     GetMuzzleFlashOrigin(): boolean {
       return false;
     },
-    *GetVisibleEntities(filter: ((entity: ClientEdict) => boolean) | null = null): Generator<ClientEdict, void, void> {
+    *IterateVisibleEntities(filter: ((entity: ClientEdict) => boolean) | null = null): Generator<ClientEdict, void, void> {
       const visibleEntities = options.visibleEntities ?? [];
 
       for (const entity of visibleEntities) {
@@ -830,49 +873,75 @@ export function createMockClientEngine(
     AppendConsoleText(text: string): void {
       appendedConsoleText.push(text);
     },
-    View: {
-      calculateDefault(_input: unknown, result: unknown): void {
-        (result as { defaulted?: boolean }).defaulted = true;
+    Effects: {
+      ParticleBurst(origin: Vector, color: number, count: number): void {
+        effectCalls.push({ name: 'ParticleBurst', args: [origin.copy(), color, count] });
+      },
+      Explosion(origin: Vector): void {
+        effectCalls.push({ name: 'Explosion', args: [origin.copy()] });
+      },
+      ColorExplosion(origin: Vector, colorStart: number, colorLength: number): void {
+        effectCalls.push({ name: 'ColorExplosion', args: [origin.copy(), colorStart, colorLength] });
+      },
+      BlobExplosion(origin: Vector): void {
+        effectCalls.push({ name: 'BlobExplosion', args: [origin.copy()] });
+      },
+      LavaSplash(origin: Vector): void {
+        effectCalls.push({ name: 'LavaSplash', args: [origin.copy()] });
+      },
+      TeleportSplash(origin: Vector): void {
+        effectCalls.push({ name: 'TeleportSplash', args: [origin.copy()] });
+      },
+      Beam(entityNum: number, model: { name: string }, start: Vector, end: Vector): void {
+        effectCalls.push({ name: 'Beam', args: [entityNum, model.name, start.copy(), end.copy()] });
       },
     },
     PostProcess: {
-      setStack(stack: PostProcessStack, options?: PostProcessStackOptions): void {
+      SetStack(stack: PostProcessStack, options?: PostProcessStackOptions): void {
         postProcessStacks.push({ stack, options });
       },
-      clearStack(): void {},
-      hasStack(): boolean { return false; },
-      pulse(descriptor: PostProcessPulseDescriptor, options?: PostProcessPulseOptions): void {
+      ClearStack(): void {},
+      HasStack(): boolean { return false; },
+      Pulse(descriptor: PostProcessPulseDescriptor, options?: PostProcessPulseOptions): void {
         postProcessPulses.push({ descriptor, options });
       },
     },
-    VID: {
+    Screen: {
       width: 320,
       height: 200,
     },
-    SCR: {
-      viewsize: 100,
-      viewRect: {
+    View: {
+      angles: new Vector(),
+      origin: new Vector(),
+      contents: -1,
+      entityNum: 1,
+      size: 100,
+      rect: {
         x: 0,
         y: 0,
         width: 320,
         height: 200,
       },
+      CalculateDefault(_input: unknown, result: unknown): void {
+        (result as { defaulted?: boolean }).defaulted = true;
+      },
     },
-    CL: {
-      gametime: 0,
-      frametime: 0.1,
-      entityNum: 1,
-      intermission: false,
-      intermissionState: 0,
-      levelname: 'e1m1',
-      maxclients: 1,
-      time: 0,
+    Time: {
+      local: 0,
+      game: 0,
+      frame: 0.1,
+    },
+    Session: {
       connected: false,
       paused: false,
-      viewContents: -1,
-      viewangles: new Vector(),
-      vieworigin: new Vector(),
-      score(): MockClientScore {
+      hosting: false,
+      maxClients: 1,
+      levelName: 'e1m1',
+      intermission: 0,
+      SetIntermission(this: MockSessionState, mode: number): void {
+        this.intermission = mode;
+      },
+      GetScore(): MockClientScore {
         return {
           isActive: false,
           frags: 0,
@@ -881,9 +950,6 @@ export function createMockClientEngine(
           colors: 0,
         };
       },
-    },
-    SV: {
-      active: false,
     },
     Menu: createMockMenuAPI(),
     SaveSlots: {
@@ -919,21 +985,25 @@ export function createMockClientEngine(
       ...baseEngine.PostProcess,
       ...(overrides.PostProcess ?? {}),
     },
-    VID: {
-      ...baseEngine.VID,
-      ...(overrides.VID ?? {}),
+    Screen: {
+      ...baseEngine.Screen,
+      ...(overrides.Screen ?? {}),
     },
-    SCR: {
-      ...baseEngine.SCR,
-      ...(overrides.SCR ?? {}),
-      viewRect: {
-        ...baseEngine.SCR.viewRect,
-        ...(overrides.SCR?.viewRect ?? {}),
+    View: {
+      ...baseEngine.View,
+      ...(overrides.View ?? {}),
+      rect: {
+        ...baseEngine.View.rect,
+        ...(overrides.View?.rect ?? {}),
       },
     },
-    CL: {
-      ...baseEngine.CL,
-      ...(overrides.CL ?? {}),
+    Time: {
+      ...baseEngine.Time,
+      ...(overrides.Time ?? {}),
+    },
+    Session: {
+      ...baseEngine.Session,
+      ...(overrides.Session ?? {}),
     },
   };
 }

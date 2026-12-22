@@ -35,7 +35,8 @@ Helpers that wrap an entity extend `EntityWrapper<T>` (`helper/MiscHelpers.ts`),
 
 ### Pitfalls
 
-- **Edict interface properties cannot use `override`.** `netname`, `classname` and other edict fields live on the engine's `BaseEntity` *interface*, not on a parent class: write a plain `get netname()`.
+- **Contract members cannot use `override`.** `netname`, `classname` and the other members the engine reads are declared by the engine's `ServerEntity` *interface*, which `BaseEntity` implements, not by a parent class: write a plain `get netname()`.
+- **Entities the engine hands back are `ServerEntity`** (`edict.entity`, `trace.entity`, `FindByFieldAndValue`, `FindInRadius`): narrow them with `BaseEntity.fromEngine(...)`, never `as BaseEntity` or `as unknown as`.
 - **`Vector` is indexed**, `vector[0]`, `[1]`, `[2]`, with no `.x`/`.y`/`.z` and no `Vector.of()`: `new Vector(-16, -16, -24)`.
 - **`SpawnEntity<T>`**: pass the concrete class, `this.engine.SpawnEntity<BackpackEntity>(BackpackEntity.classname, {...})?.entity!`, and follow it with `console.assert(backpack instanceof BackpackEntity)`; the engine cannot check the generic. Use `?.` and a guard instead of `!` when the spawn may fail. Never narrow with `as EntityClass | undefined`.
 

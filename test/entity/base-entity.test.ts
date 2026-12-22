@@ -1,12 +1,18 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createInertGameApi } from '../../../../../test/support/entityMocks.ts';
+import type { ServerEdict } from '../../../../shared/GameInterfaces.ts';
+import { createInertEdict, createInertEngineApi, createInertGameApi } from '../../../../../test/support/entityMocks.ts';
 import { statesOf } from '../../../../../test/support/entityStates.ts';
 import { serializableFieldsOf } from '../../../../../test/support/serialization.ts';
 import type { ServerGameAPI } from '../../GameAPI.ts';
 import BaseEntity from '../../entity/BaseEntity.ts';
 import { Serializer } from '../../helper/MiscHelpers.ts';
+import { attn, channel, content } from '../../Defs.ts';
+
+await import('../../GameAPI.ts');
+
+const { default: DogMonsterEntity } = await import('../../entity/monster/Dog.ts');
 
 /** BaseEntity is abstract; this is the entity with nothing added to it. */
 class PlainEntity extends BaseEntity {
@@ -94,6 +100,19 @@ class SequenceEntity extends BaseEntity {
 }
 
 SequenceEntity._initStates();
+
+void describe('BaseEntity.free', () => {
+  void test('leaves no field set, the game and the engine included', () => {
+    const entity = new PlainEntity(null, createInertGameApi()).initializeEntity();
+    entity.target = 'door1';
+    entity.targetname = 'button1';
+
+    entity.free();
+
+    const leftOver = Object.entries(entity).filter(([, value]) => value !== null).map(([property]) => property);
+    assert.deepEqual(leftOver, []);
+  });
+});
 
 void describe('BaseEntity._defineSequence', () => {
   void test('numbers the states from 1 and gives each its frame', () => {
@@ -242,5 +261,52 @@ void describe('BaseMonster decorator port', async () => {
     assert.ok(fields);
     assert.ok(!fields.includes('_damageHandler'), '_damageHandler should not be serialized');
     assert.ok(!fields.includes('_sub'), '_sub should not be serialized');
+  });
+});
+
+void describe('the callbacks of the engine\'s toss and step physics', () => {
+  /** A sound the engine was asked to start. */
+  interface StartedSound {
+    readonly channel: number;
+    readonly sound: string;
+    readonly volume: number;
+    readonly attenuation: number;
+  }
+
+  /**
+   * @param EntityClass The entity class to build.
+   * @returns The entity on an inert edict, and the sounds it starts.
+   */
+  function entityRecordingSounds<T extends BaseEntity>(EntityClass: new (edict: ServerEdict, game: ServerGameAPI) => T): { entity: T; sounds: StartedSound[] } {
+    const sounds: StartedSound[] = [];
+    const engine = createInertEngineApi({
+      StartSound(_edict: unknown, soundChannel: number, sound: string, volume: number, attenuation: number) {
+        sounds.push({ channel: soundChannel, sound, volume, attenuation });
+      },
+    });
+    const edict = createInertEdict();
+    const entity = new EntityClass(edict, createInertGameApi({}, engine)).initializeEntity();
+    (edict as { entity: BaseEntity | null }).entity = entity;
+
+    return { entity, sounds };
+  }
+
+  const splash: StartedSound = { channel: channel.CHAN_AUTO, sound: 'misc/h2ohit1.wav', volume: 1, attenuation: attn.ATTN_NORM };
+
+  void test('any entity splashes as it enters or leaves a liquid, with the sound the engine used to play', () => {
+    const { entity, sounds } = entityRecordingSounds(PlainEntity);
+
+    entity.enteringWater(content.CONTENT_WATER);
+    entity.leavingWater(content.CONTENT_LAVA);
+
+    assert.deepEqual(sounds, [splash, splash]);
+  });
+
+  void test('a monster lands with the Fiend\'s landing sound, whatever monster it is', () => {
+    const { entity, sounds } = entityRecordingSounds(DogMonsterEntity);
+
+    entity.touchingLand(300);
+
+    assert.deepEqual(sounds, [{ channel: channel.CHAN_AUTO, sound: 'demon/dland2.wav', volume: 1, attenuation: attn.ATTN_NORM }]);
   });
 });

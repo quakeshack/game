@@ -1,6 +1,7 @@
 import type { ClientEngineAPI, DiscoveredSession, HostAlertEvent, KeyBindItem, MenuPage, MenuPic, SaveSlotItem } from '../../../shared/GameInterfaces.ts';
 
 import { K } from '../../../shared/Keys.ts';
+import { intermissionMode } from '../Defs.ts';
 
 const MAX_SAVEGAMES = 12;
 
@@ -90,7 +91,7 @@ export interface Id1MenuOptions {
   /**
    * Whether to build id1's classic single-player front end (main/singleplayer/load/save/
    * multiplayer/launch_server/help pages, and the pics/sound only they use). Total-conversion
-   * mods that replace the main menu (e.g. hellwave) should pass `false` -- they still get the
+   * mods that replace the main menu should pass `false` -- they still get the
    * shared options/keys/quit/alert pages, which every mod needs.
    */
   readonly classicFrontend?: boolean;
@@ -101,8 +102,8 @@ let sfxMenu2: ReturnType<ClientEngineAPI['LoadSound']> = null!;
 
 // Mutable state for the alert dialog -- updated by the `host.alert` subscriber, read by the
 // page's customDraw/customGetBackButtonAnchor. Composition (no subclassing) means this can't
-// live as fields on a custom MenuPage subclass, so it's module-level instead, matching the
-// pattern hellwave's HUD.ts buy menu already uses for per-frame mutable label state.
+// live as fields on a custom MenuPage subclass, so it's module-level instead, the usual place
+// for per-frame mutable label state of a menu page.
 let currentAlert = { title: '', message: '' };
 
 /**
@@ -117,9 +118,14 @@ export default class Id1Menu {
   static #loadSlotItems: SaveSlotItem[] = [];
   static #saveSlotItems: SaveSlotItem[] = [];
 
+  /** Whether `Init` built the help page, which only the classic front end has. */
+  static #hasHelpPage = false;
+
   static Init(engineAPI: ClientEngineAPI, options: Id1MenuOptions = {}): void {
     const { classicFrontend = true } = options;
     const { Menu } = engineAPI;
+
+    Id1Menu.#hasHelpPage = classicFrontend;
 
     pics = {
       qplaque: engineAPI.LoadPicFromLump('qplaque'),
@@ -224,7 +230,7 @@ export default class Id1Menu {
       items: [
         new Action({
           action: () => {
-            if (engineAPI.SV.active) {
+            if (engineAPI.Session.hosting) {
               engineAPI.AppendConsoleText('disconnect\n');
             }
             Menu.ForceClose();
@@ -234,7 +240,7 @@ export default class Id1Menu {
         new Action({ action: () => { Menu.Push('load'); } }),
         new Action({
           action: () => {
-            if (!engineAPI.SV.active || engineAPI.CL.intermission || engineAPI.CL.maxclients !== 1) {
+            if (!engineAPI.Session.hosting || engineAPI.Session.intermission !== intermissionMode.NONE || engineAPI.Session.maxClients !== 1) {
               return;
             }
             Menu.Push('save');
@@ -380,7 +386,7 @@ export default class Id1Menu {
         const color = engineAPI.GetCvar('_cl_color')?.value ?? 0;
         top = oldTop = color >> 4;
         bottom = oldBottom = color & 15;
-        joinAction.label = engineAPI.CL.connected ? 'Accept Changes' : 'Join Game';
+        joinAction.label = engineAPI.Session.connected ? 'Accept Changes' : 'Join Game';
       },
       customDraw: (page) => {
         page.layout?.draw(page.items, page.cursor);
@@ -405,7 +411,7 @@ export default class Id1Menu {
         engineAPI.AppendConsoleText(`color ${top} ${bottom}\n`);
       }
 
-      if (!engineAPI.CL.connected) {
+      if (!engineAPI.Session.connected) {
         Menu.Push('launch_server');
         return;
       }
@@ -548,11 +554,11 @@ export default class Id1Menu {
           },
         }),
         new Action({ label: 'Reset to defaults', action: () => { engineAPI.AppendConsoleText('exec default.cfg\n'); } }),
-        new Slider({ label: 'Screen size', cvar: 'viewsize', min: 30, max: 120, step: 10 }),
-        new Slider({ label: 'Brightness', cvar: 'gamma', min: 0.5, max: 1.0, step: 0.05, invert: true }),
+        new Slider({ label: 'Screen size', cvar: 'viewsize', step: 10 }),
+        new Slider({ label: 'Brightness', cvar: 'gamma', step: 0.05, invert: true }),
         new Slider({ label: 'Mouse Speed', cvar: 'sensitivity', min: 1, max: 11, step: 0.5 }),
-        new Slider({ label: 'CD Music Volume', cvar: 'bgmvolume', min: 0, max: 1, step: 0.1 }),
-        new Slider({ label: 'Sound Volume', cvar: 'volume', min: 0, max: 1, step: 0.1 }),
+        new Slider({ label: 'CD Music Volume', cvar: 'bgmvolume', step: 0.1 }),
+        new Slider({ label: 'Sound Volume', cvar: 'volume', step: 0.1 }),
         new Toggle({
           label: 'Always Run',
           getValue: () => ((engineAPI.GetCvar('cl_forwardspeed')?.value ?? 0) > 200.0 ? 1 : 0),
@@ -638,6 +644,21 @@ export default class Id1Menu {
     });
 
     Menu.RegisterPage('help', helpPage);
+
+    // Lives as long as the page: Quake's default.cfg binds it to F1.
+    engineAPI.RegisterCommand('help', (): void => {
+      Menu.Open('help');
+    });
+  }
+
+  /**
+   * Shows Quake's sell screen at the end of the shareware episode: the help pages, which advertise the registered game.
+   * Shows nothing for a mod without id1's classic front end, which has no help page.
+   */
+  static ShowSellScreen(engineAPI: ClientEngineAPI): void {
+    if (Id1Menu.#hasHelpPage) {
+      engineAPI.Menu.Open('help');
+    }
   }
 
   static #buildQuitPage(engineAPI: ClientEngineAPI): void {
