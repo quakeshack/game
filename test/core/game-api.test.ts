@@ -136,6 +136,29 @@ void describe('ServerGameAPI.canSpawn', () => {
   });
 });
 
+void describe('ServerGameAPI.usesTeams', () => {
+  void test('says the game is played in teams only while teamplay is on', () => {
+    const originalCvars = ServerGameAPI._cvars;
+
+    try {
+      const teamplay = createMutableCvarStub(0);
+
+      ServerGameAPI._cvars = createStaticCvars({ teamplay });
+      const gameAPI = createBareGameAPI({});
+      const answers = [gameAPI.usesTeams()];
+
+      for (const value of ['1', '2']) {
+        teamplay.set(value);
+        answers.push(gameAPI.usesTeams());
+      }
+
+      assert.deepEqual(answers, [false, true, true]);
+    } finally {
+      ServerGameAPI._cvars = originalCvars;
+    }
+  });
+});
+
 void describe('ServerGameAPI.areTeammates', () => {
   /**
    * An edict whose entity plays on the given team.

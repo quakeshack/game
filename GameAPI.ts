@@ -468,6 +468,14 @@ export class ServerGameAPI implements ServerGameInterface {
   }
 
   /**
+   * The game is played in teams while `teamplay` is on; with it off `say_team` reaches everybody.
+   * @returns True while `teamplay` is on.
+   */
+  usesTeams(): boolean {
+    return this.teamplay !== 0;
+  }
+
+  /**
    * With `teamplay` on, players of the same team (pants color + 1, set by the `color` command) are teammates. A player
    * with no team (`team` 0) has none.
    * @returns True when both play on the same team.
