@@ -64,6 +64,29 @@ void describe('PlayerEntity state machine', () => {
     assert.equal(states.player_run_axe6.nextState, 'player_run_axe1');
   });
 
+  // A player who ran exactly along a world axis kept the standing animation.
+  void test('standing turns into running for a movement along either axis, and not for a jump on the spot', () => {
+    const { handler } = statesOf(PlayerEntity).player_stand1;
+    const entersRunning = (velocity: number[]): boolean => {
+      let entered = false;
+      const player = {
+        velocity,
+        weaponframe: 0,
+        // The stand-in has no prototype of a player, so it brings the method the state calls.
+        _stateAssertStanding: Reflect.get(PlayerEntity.prototype, '_stateAssertStanding') as () => boolean,
+        _enterRunningState: (): void => { entered = true; },
+      };
+
+      handler!.call(asPlayer(player), asPlayer(player));
+      return entered;
+    };
+
+    assert.equal(entersRunning([0, -320, 0]), true);
+    assert.equal(entersRunning([320, 0, 0]), true);
+    assert.equal(entersRunning([-110, -301, 0]), true);
+    assert.equal(entersRunning([0, 0, 270]), false);
+  });
+
   void test('continuous-fire states alternate correctly', () => {
     const states = statesOf(PlayerEntity);
 
