@@ -1,3 +1,4 @@
+import { EventDelivery } from '../../../../shared/EventDelivery.ts';
 import Vector from '../../../../shared/Vector.ts';
 
 import { channel, clientEvent, damage, flags, moveType } from '../../Defs.ts';
@@ -168,7 +169,7 @@ $frame exp
       this.origin.subtract(offset);
     }
 
-    this.engine.BroadcastClientEvent(false, clientEvent.EMIT_TAR_EXPLOSION, this.origin);
+    this.engine.BroadcastClientEvent(EventDelivery.effect, clientEvent.EMIT_TAR_EXPLOSION, this.origin);
     this.remove();
   }
 

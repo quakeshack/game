@@ -1,4 +1,5 @@
 import type { ServerEngineAPI } from '../../../shared/GameInterfaces.ts';
+import { EventDelivery } from '../../../shared/EventDelivery.ts';
 import Vector, { type DirectionalVectors } from '../../../shared/Vector.ts';
 
 import { attn, channel, clientEvent, colors, content, damage, decals, effect, flags, items, moveType, solid, waterlevel } from '../Defs.ts';
@@ -155,7 +156,7 @@ export class Explosions<T extends BaseEntity = BaseEntity> extends EntityWrapper
   becomeExplosion(): void {
     // TODO: actually a client side job, the complete state machine for this
 
-    this._engine.BroadcastClientEvent(false, clientEvent.EMIT_EXPLOSION, this._entity.origin);
+    this._engine.BroadcastClientEvent(EventDelivery.effect, clientEvent.EMIT_EXPLOSION, this._entity.origin);
 
     this._entity.movetype = moveType.MOVETYPE_NONE;
     this._entity.solid = solid.SOLID_NOT; // disables touch handling
@@ -233,7 +234,7 @@ export class DamageInflictor<T extends BaseEntity = BaseEntity> extends EntityWr
       }
 
       this.dispatchGunshotEvent(origin);
-      this._engine.BroadcastClientEvent(false, clientEvent.EMIT_DECAL, trace.point, trace.plane.normal, decals.DECAL_BULLETHOLE);
+      this._engine.BroadcastClientEvent(EventDelivery.effect, clientEvent.EMIT_DECAL, trace.point, trace.plane.normal, decals.DECAL_BULLETHOLE);
     }
   }
 
@@ -270,7 +271,7 @@ export class DamageInflictor<T extends BaseEntity = BaseEntity> extends EntityWr
    * Emits a gunshot event.
    */
   dispatchGunshotEvent(origin: Vector | null = null): void {
-    this._engine.BroadcastClientEvent(false, clientEvent.EMIT_GUNSHOT, origin ?? this._entity.origin);
+    this._engine.BroadcastClientEvent(EventDelivery.effect, clientEvent.EMIT_GUNSHOT, origin ?? this._entity.origin);
   }
 
   /**
@@ -285,7 +286,7 @@ export class DamageInflictor<T extends BaseEntity = BaseEntity> extends EntityWr
       return;
     }
 
-    this._engine.BroadcastClientEvent(false, clientEvent.EMIT_BEAM, edictId, model, startOrigin ?? this._entity.origin, endOrigin);
+    this._engine.BroadcastClientEvent(EventDelivery.effect, clientEvent.EMIT_BEAM, edictId, model, startOrigin ?? this._entity.origin, endOrigin);
   }
 
   blastDamage(damagePoints: number, attackerEntity: BaseEntity | null, ignore: BaseEntity | null = null): void {
@@ -847,7 +848,7 @@ export class BaseSpike extends BaseProjectile {
       return;
     }
 
-    this.engine.BroadcastClientEvent(false, ctor._impactEvent, this.origin);
+    this.engine.BroadcastClientEvent(EventDelivery.effect, ctor._impactEvent, this.origin);
 
     // delay the remove, the projectile might still be needed for some touch evaluations
     this.lazyRemove();
@@ -1005,7 +1006,7 @@ export class PlayerWeapons extends EntityWrapper<PlayerEntity> {
     // hit wall
     this._startSound('player/axhit2.wav');
     this._damageInflictor.dispatchGunshotEvent(origin);
-    this._engine.BroadcastClientEvent(false, clientEvent.EMIT_DECAL, trace.point, trace.plane.normal, decals.DECAL_AXEHIT);
+    this._engine.BroadcastClientEvent(EventDelivery.effect, clientEvent.EMIT_DECAL, trace.point, trace.plane.normal, decals.DECAL_AXEHIT);
   }
 
   fireShotgun(): void {

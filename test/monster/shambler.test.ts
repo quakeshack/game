@@ -1,6 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import type { EventDelivery } from '../../../../shared/EventDelivery.ts';
 import Vector from '../../../../shared/Vector.ts';
 import type BaseEntity from '../../entity/BaseEntity.ts';
 import { createEntityStub, createGameTrace, createInertEdict, createInertGameApi, createMutableEngineApi, type EntityConstructor, type WithMutableEngine } from '../../../../../test/support/entityMocks.ts';
@@ -113,7 +114,7 @@ void describe('ShamblerMonsterEntity QC fixes', () => {
       point: new Vector(64, 0, 0),
     });
     // The beam reaches the engine through the shambler's own damage inflictor.
-    shambler.engine.BroadcastClientEvent = (_expedited: boolean, eventCode: clientEvent) => {
+    shambler.engine.BroadcastClientEvent = (_delivery: EventDelivery, eventCode: clientEvent) => {
       if (eventCode === clientEvent.EMIT_BEAM) {
         beamCalls += 1;
       }

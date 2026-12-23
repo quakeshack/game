@@ -1,3 +1,4 @@
+import { EventDelivery } from '../../../../shared/EventDelivery.ts';
 import Vector from '../../../../shared/Vector.ts';
 
 import { channel, clientEvent, damage, effect, moveType, solid } from '../../Defs.ts';
@@ -197,7 +198,7 @@ $frame shockc9 shockc10
     this.health = this.game.skill === 0 ? 1 : 3;
     this.enemy = activatorEntity;
 
-    this.engine.BroadcastClientEvent(false, clientEvent.EMIT_LAVA_SPLASH, this.origin);
+    this.engine.BroadcastClientEvent(EventDelivery.effect, clientEvent.EMIT_LAVA_SPLASH, this.origin);
 
     this.yaw_speed = 20;
     this._runState('boss_rise1');
@@ -286,7 +287,7 @@ $frame shockc9 shockc10
 
         if (frameIndex === 8) {
           this.startSound(channel.CHAN_BODY, 'boss1/out1.wav');
-          this.engine.BroadcastClientEvent(false, clientEvent.EMIT_LAVA_SPLASH, this.origin);
+          this.engine.BroadcastClientEvent(EventDelivery.effect, clientEvent.EMIT_LAVA_SPLASH, this.origin);
         }
       },
       false);
@@ -348,7 +349,7 @@ export class EventLightningEntity extends BaseEntity {
     direction.multiply(100);
     point2.subtract(direction);
 
-    this.engine.BroadcastClientEvent(false, clientEvent.EMIT_BEAM, this.edictId!, 'progs/bolt3.mdl', point1, point2);
+    this.engine.BroadcastClientEvent(EventDelivery.effect, clientEvent.EMIT_BEAM, this.edictId!, 'progs/bolt3.mdl', point1, point2);
 
     this._scheduleThink(this.game.time + 0.1, () => {
       this._lightningFire();
