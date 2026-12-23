@@ -443,7 +443,7 @@ $frame axattd1 axattd2 axattd3 axattd4 axattd5 axattd6
 
   protected _stateAssertStanding(): boolean {
     // Fall back to running when the player starts moving in XY.
-    if (this.velocity[0] !== 0.0 && this.velocity[1] !== 0.0) {
+    if (this.velocity[0] !== 0.0 || this.velocity[1] !== 0.0) {
       this._enterRunningState();
       return false;
     }
