@@ -24,6 +24,10 @@ The server sends these with `BroadcastClientEvent`/`DispatchClientEvent`; the cl
 `clientEventName(opcode)` builds the topic. Opcodes above 100 are for modules built on top of id1, which document
 their own.
 
+What a client keeps or the player has to read is sent with `EventDelivery.reliable`: the stats, `ITEM_PICKED`,
+`WEAPON_SELECTED`, `OBITUARY`, `INTERMISSION_START`, `HUD_MESSAGE`, `SELL_SCREEN` and `BONUS_FLASH`. The `EMIT_*` events are
+`EventDelivery.effect`: one that is lost, or does not fit into a full datagram, is not sent again.
+
 | Event | Arguments | Description |
 | - | - | - |
 | client.event-received.1 | - | `BONUS_FLASH`: a brief HUD bonus flash. |

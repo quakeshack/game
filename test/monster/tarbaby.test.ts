@@ -1,6 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import type { EventDelivery } from '../../../../shared/EventDelivery.ts';
 import Vector from '../../../../shared/Vector.ts';
 import type BaseEntity from '../../entity/BaseEntity.ts';
 import { createInertEdict, createInertGameApi, createMutableEngineApi, type EntityConstructor } from '../../../../../test/support/entityMocks.ts';
@@ -37,7 +38,7 @@ function createMonsterFixture<T extends BaseEntity>(MonsterClass: EntityConstruc
     SpawnEntity() {
       return { entity: null };
     },
-    BroadcastClientEvent(_expedited: boolean, eventType: number, origin: Vector) {
+    BroadcastClientEvent(_delivery: EventDelivery, eventType: number, origin: Vector) {
       events.push({ eventType, origin: origin.copy() });
     },
     eventBus: {

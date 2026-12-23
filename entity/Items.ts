@@ -1,5 +1,6 @@
 import type { ServerEngineAPI } from '../../../shared/GameInterfaces.ts';
 
+import { EventDelivery } from '../../../shared/EventDelivery.ts';
 import Vector from '../../../shared/Vector.ts';
 
 import { channel, clientEvent, flags, items, moveType, solid, worldType } from '../Defs.ts';
@@ -105,7 +106,7 @@ export abstract class BaseItemEntity extends BaseEntity {
     this.solid = solid.SOLID_TRIGGER;
     this.startSound(channel.CHAN_VOICE, 'items/itembk2.wav');
     this.setOrigin(this.origin);
-    this.engine.BroadcastClientEvent(false, clientEvent.EMIT_TELEPORT_SPLASH, this.centerPoint); // CR: added neat teleport in effect
+    this.engine.BroadcastClientEvent(EventDelivery.effect, clientEvent.EMIT_TELEPORT_SPLASH, this.centerPoint); // CR: added neat teleport in effect
   }
 
   toss(): void {
@@ -166,10 +167,10 @@ export abstract class BaseItemEntity extends BaseEntity {
     const collectedItems = this._collectItems(player, priorItems);
 
     player.startSound(channel.CHAN_ITEM, this.noise);
-    player.dispatchExpeditedEvent(clientEvent.ITEM_PICKED, this.edict, collectedItems, this.netname, this.items);
+    player.dispatchEvent(clientEvent.ITEM_PICKED, this.edict, collectedItems, this.netname, this.items);
 
     if (this.message !== null) {
-      player.dispatchExpeditedEvent(clientEvent.HUD_MESSAGE, this.message, new Vector(1.0, 1.0, 1.0), 3.0);
+      player.dispatchEvent(clientEvent.HUD_MESSAGE, this.message, new Vector(1.0, 1.0, 1.0), 3.0);
     }
 
     this._afterTouch(player);

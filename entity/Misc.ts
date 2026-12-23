@@ -1,5 +1,6 @@
 import type { ServerEngineAPI } from '../../../shared/GameInterfaces.ts';
 
+import { EventDelivery } from '../../../shared/EventDelivery.ts';
 import Vector from '../../../shared/Vector.ts';
 
 import { BubbleClientEdictHandler } from '../client/entity/Bubbles.ts';
@@ -630,7 +631,7 @@ export class TeleportEffectEntity extends BaseEntity {
       this._playTeleport();
     });
 
-    this.engine.BroadcastClientEvent(false, clientEvent.EMIT_TELEPORT_SPLASH, this.origin);
+    this.engine.BroadcastClientEvent(EventDelivery.effect, clientEvent.EMIT_TELEPORT_SPLASH, this.origin);
   }
 }
 

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { EventDelivery } from '../../../../shared/EventDelivery.ts';
 import { EventBus } from '../../../../engine/common/EventBus.ts';
 import type { ServerEdict } from '../../../../engine/server/Edict.ts';
 import type { ServerEngineAPI } from '../../../../shared/GameInterfaces.ts';
@@ -88,8 +89,8 @@ void describe('GameStats', () => {
     assert.equal(stats.secrets_found, 1);
     assert.equal(stats.monsters_killed, 1);
     assert.deepEqual(engineAPI.broadcasts, [
-      [true, clientEvent.STATS_UPDATED, 'secrets_found', 1, secretFinder.edict],
-      [true, clientEvent.STATS_UPDATED, 'monsters_killed', 1, attacker.edict],
+      [EventDelivery.reliable, clientEvent.STATS_UPDATED, 'secrets_found', 1, secretFinder.edict],
+      [EventDelivery.reliable, clientEvent.STATS_UPDATED, 'monsters_killed', 1, attacker.edict],
     ]);
   });
 
@@ -106,10 +107,10 @@ void describe('GameStats', () => {
     stats.sendToPlayer(playerEntity);
 
     assert.deepEqual(engineAPI.dispatches, [
-      [playerEntity.edict, true, clientEvent.STATS_INIT, 'monsters_total', 10],
-      [playerEntity.edict, true, clientEvent.STATS_INIT, 'monsters_killed', 4],
-      [playerEntity.edict, true, clientEvent.STATS_INIT, 'secrets_total', 3],
-      [playerEntity.edict, true, clientEvent.STATS_INIT, 'secrets_found', 2],
+      [playerEntity.edict, EventDelivery.reliable, clientEvent.STATS_INIT, 'monsters_total', 10],
+      [playerEntity.edict, EventDelivery.reliable, clientEvent.STATS_INIT, 'monsters_killed', 4],
+      [playerEntity.edict, EventDelivery.reliable, clientEvent.STATS_INIT, 'secrets_total', 3],
+      [playerEntity.edict, EventDelivery.reliable, clientEvent.STATS_INIT, 'secrets_found', 2],
     ]);
   });
 
