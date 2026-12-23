@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { EventDelivery } from '../../../../shared/EventDelivery.ts';
 import type { ServerEngineAPI } from '../../../../shared/GameInterfaces.ts';
 import type Vector from '../../../../shared/Vector.ts';
 import type { PlayerEntity as Player } from '../../entity/Player.ts';
-import { createInertEngineApi, createInertGameApi } from '../../../../../test/support/entityMocks.ts';
+import { createInertEdict, createInertEngineApi, createInertGameApi } from '../../../../../test/support/entityMocks.ts';
 
 await import('../../GameAPI.ts');
 
@@ -16,6 +17,7 @@ const vectorModule = await import('../../../../shared/Vector.ts');
 const { clientEvent, items } = defsModule;
 const { PlayerEntity } = playerModule;
 const { BodyqueEntity } = worldspawnModule;
+const { ItemShellsEntity } = await import('../../entity/Items.ts');
 const { default: VectorClass } = vectorModule;
 
 /**
@@ -188,7 +190,7 @@ void describe('PlayerEntity intermission flow', () => {
   });
 
   void test('the end of the shareware episode shows every client the sell screen and goes no further', () => {
-    const sent: Array<[object, boolean, number]> = [];
+    const sent: Array<[object, EventDelivery, number]> = [];
     const clients = [{ name: 'first' }, { name: 'second' }];
     let loadNextMapCalls = 0;
     const player = {
@@ -208,17 +210,96 @@ void describe('PlayerEntity intermission flow', () => {
         *IterateClients() {
           yield* clients;
         },
-        DispatchClientEvent(client: object, expedited: boolean, eventCode: number) {
-          sent.push([client, expedited, eventCode]);
+        DispatchClientEvent(client: object, delivery: EventDelivery, eventCode: number) {
+          sent.push([client, delivery, eventCode]);
         },
       },
     };
 
     PlayerMethods.intermissionExit(player);
 
-    // reliably (not expedited), as Quake's svc_sellscreen was
-    assert.deepEqual(sent, clients.map((client) => [client, false, clientEvent.SELL_SCREEN]));
+    // reliably, as Quake's svc_sellscreen was
+    assert.deepEqual(sent, clients.map((client) => [client, EventDelivery.reliable, clientEvent.SELL_SCREEN]));
     assert.equal(loadNextMapCalls, 0);
+  });
+});
+
+void describe('PlayerEntity events that must arrive', () => {
+  /** A client event the player's game sent, to one player or to everyone. */
+  type SentEvent = [delivery: EventDelivery, eventCode: number];
+
+  /** A player whose death leaves out the gibs, the sound and the animation. */
+  class QuietlyDyingPlayer extends PlayerEntity {
+    protected override _playerDie(): void {}
+  }
+
+  /**
+   * A player of a game whose engine records the client events.
+   * @returns The player and what was sent.
+   */
+  function createRecordedPlayer(): { player: Player; sent: SentEvent[] } {
+    const sent: SentEvent[] = [];
+    const engine = createInertEngineApi({
+      BroadcastPrint() {},
+      BroadcastClientEvent(delivery: EventDelivery, eventCode: number) {
+        sent.push([delivery, eventCode]);
+      },
+      DispatchClientEvent(_player: object, delivery: EventDelivery, eventCode: number) {
+        sent.push([delivery, eventCode]);
+      },
+      eventBus: { publish() {} },
+    });
+    const game = createInertGameApi({ intermission_running: 1, teamplay: 0 }, engine);
+    const player = new QuietlyDyingPlayer(createInertEdict(), game).initializeEntity();
+
+    sent.length = 0; // what the construction sent
+
+    return { player, sent };
+  }
+
+  // Lost with its datagram, the player kept walking around in their client while the server had frozen them.
+  void test('the start of the intermission', () => {
+    const { player, sent } = createRecordedPlayer();
+    const spot = new PlayerEntity(createInertEdict(), player.game).initializeEntity();
+
+    player._intermissionFindSpot = () => spot;
+    player.setOrigin = () => {};
+    player.unsetModel = () => {};
+    player.startIntermission();
+
+    assert.deepEqual(sent, [[EventDelivery.reliable, clientEvent.INTERMISSION_START]]);
+  });
+
+  void test('the obituary, whoever killed the player', () => {
+    const { player, sent } = createRecordedPlayer();
+    const killer = new PlayerEntity(createInertEdict(), player.game).initializeEntity();
+
+    player.thinkDie(killer);
+    player.thinkDie(createBodyqueNode());
+
+    assert.deepEqual(sent, [
+      [EventDelivery.reliable, clientEvent.OBITUARY],
+      [EventDelivery.reliable, clientEvent.OBITUARY],
+    ]);
+  });
+
+  void test('what an item gave them, with the text of the item', () => {
+    const { player, sent } = createRecordedPlayer();
+    const shells = new ItemShellsEntity(null, player.game).initializeEntity();
+
+    shells.message = 'Shells!';
+    shells.remove = () => {};
+    player.health = 100;
+    player.startSound = () => {};
+    player.centerPrint = () => {};
+    player.applyBackpack = () => true;
+    sent.length = 0;
+    shells.touch(player);
+
+    assert.deepEqual(sent, [
+      [EventDelivery.reliable, clientEvent.ITEM_PICKED],
+      [EventDelivery.reliable, clientEvent.HUD_MESSAGE],
+    ]);
   });
 });
 

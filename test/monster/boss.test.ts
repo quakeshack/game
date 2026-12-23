@@ -1,6 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import type { EventDelivery } from '../../../../shared/EventDelivery.ts';
 import Vector from '../../../../shared/Vector.ts';
 import type BaseEntity from '../../entity/BaseEntity.ts';
 import { createEntityStub, createInertEdict, createInertGameApi, createMutableEngineApi, type EntityConstructor, type WithMutableEngine } from '../../../../../test/support/entityMocks.ts';
@@ -153,7 +154,7 @@ void describe('BossMonster QC fixes', () => {
       stateName = nextState;
       return true;
     });
-    boss.engine.BroadcastClientEvent = (_expedited: boolean, eventType: number, origin: Vector) => {
+    boss.engine.BroadcastClientEvent = (_delivery: EventDelivery, eventType: number, origin: Vector) => {
       tempEvents.push({ eventType, origin });
     };
 
@@ -253,7 +254,7 @@ void describe('EventLightningEntity', () => {
       }
       return null;
     };
-    lightning.engine.BroadcastClientEvent = (_expedited: boolean, eventType: number, edictId: number, model: string, start: Vector, end: Vector) => {
+    lightning.engine.BroadcastClientEvent = (_delivery: EventDelivery, eventType: number, edictId: number, model: string, start: Vector, end: Vector) => {
       beams.push({ eventType, edictId, model, start, end });
     };
     lightning.startSound = (_channel: number, soundName: string) => {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { EventDelivery } from '../../../../shared/EventDelivery.ts';
 import Vector from '../../../../shared/Vector.ts';
 import { createEntityStub, createInertEngineApi, createInertGameApi } from '../../../../../test/support/entityMocks.ts';
 import { statesOf } from '../../../../../test/support/entityStates.ts';
@@ -58,13 +59,13 @@ void describe('BaseSpike impacts', () => {
     [Laser, clientEvent.EMIT_GUNSHOT],
   ] as const) {
     void test(`a ${Projectile.classname} hitting a wall broadcasts its impact where it hit, after the entity updates`, () => {
-      const events: Array<{ expedited: boolean; eventCode: number; args: unknown[] }> = [];
+      const events: Array<{ delivery: EventDelivery; eventCode: number; args: unknown[] }> = [];
       const engine = createInertEngineApi({
         DetermineStaticWorldContents() {
           return 0;
         },
-        BroadcastClientEvent(expedited: boolean, eventCode: number, ...args: unknown[]): void {
-          events.push({ expedited, eventCode, args: args.map((arg) => (arg instanceof Vector ? Array.from(arg) : arg)) });
+        BroadcastClientEvent(delivery: EventDelivery, eventCode: number, ...args: unknown[]): void {
+          events.push({ delivery, eventCode, args: args.map((arg) => (arg instanceof Vector ? Array.from(arg) : arg)) });
         },
       });
       const projectile = new Projectile(null, createInertGameApi({}, engine)).initializeEntity();
@@ -77,7 +78,7 @@ void describe('BaseSpike impacts', () => {
       projectile.startSound = () => {};
       projectile.touch(wall);
 
-      assert.deepEqual(events, [{ expedited: false, eventCode: impactEvent, args: [[1, 2, 3]] }]);
+      assert.deepEqual(events, [{ delivery: EventDelivery.effect, eventCode: impactEvent, args: [[1, 2, 3]] }]);
     });
   }
 });

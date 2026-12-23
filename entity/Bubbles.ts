@@ -2,6 +2,7 @@ import type { ServerEngineAPI } from '../../../shared/GameInterfaces.ts';
 
 import type Vector from '../../../shared/Vector.ts';
 
+import { EventDelivery } from '../../../shared/EventDelivery.ts';
 import { clientEvent } from '../Defs.ts';
 
 /**
@@ -20,6 +21,6 @@ export class Bubbles {
     console.assert(bubbles > 0, 'emit() requires a positive number of bubbles');
     console.assert(bubbles < 50, 'emit() requires a number of bubbles less than 50');
 
-    engineAPI.BroadcastClientEvent(false, clientEvent.EMIT_BUBBLES, origin.copy(), bubbles);
+    engineAPI.BroadcastClientEvent(EventDelivery.effect, clientEvent.EMIT_BUBBLES, origin.copy(), bubbles);
   }
 }

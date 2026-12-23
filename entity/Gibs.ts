@@ -2,6 +2,7 @@ import type { ServerEngineAPI } from '../../../shared/GameInterfaces.ts';
 import type { PlayerEntity } from './Player.ts';
 import type BaseMonster from './monster/BaseMonster.ts';
 
+import { EventDelivery } from '../../../shared/EventDelivery.ts';
 import Vector from '../../../shared/Vector.ts';
 
 import { GibClientEdictHandler } from '../client/entity/Gibs.ts';
@@ -38,7 +39,7 @@ export class Gibs {
    * Launch a single gib on every client.
    */
   static throwGib(engineAPI: ServerEngineAPI, model: string, origin: Vector, velocity: Vector): void {
-    engineAPI.BroadcastClientEvent(false, clientEvent.EMIT_GIB, model, origin.copy(), velocity);
+    engineAPI.BroadcastClientEvent(EventDelivery.effect, clientEvent.EMIT_GIB, model, origin.copy(), velocity);
   }
 
   static throwGibs(entity: BaseMonster | PlayerEntity, damagePoints: number | null = null, impact: Vector = Vector.origin): void {

@@ -2,6 +2,7 @@ import type { ServerEdict, ServerEngineAPI } from '../../../shared/GameInterface
 import type { ServerGameAPI } from '../GameAPI.ts';
 import type BaseEntity from '../entity/BaseEntity.ts';
 
+import { EventDelivery } from '../../../shared/EventDelivery.ts';
 import { clientEvent } from '../Defs.ts';
 import { serializableObject, serializable, Serializer } from './MiscHelpers.ts';
 import { serverEvents } from '../Events.ts';
@@ -55,7 +56,7 @@ export default class GameStats {
     serverEvents(this.engine).subscribe('game.secret.found', (_secretEntity: BaseEntity, finderEntity: BaseEntity) => {
       this.secrets_found += 1;
       console.assert(finderEntity.edict !== null, 'game.secret.found finder must have an edict');
-      this.engine.BroadcastClientEvent(true, clientEvent.STATS_UPDATED, 'secrets_found', this.secrets_found, finderEntity.edict!);
+      this.engine.BroadcastClientEvent(EventDelivery.reliable, clientEvent.STATS_UPDATED, 'secrets_found', this.secrets_found, finderEntity.edict!);
     });
 
     serverEvents(this.engine).subscribe('game.monster.spawned', () => {
@@ -65,7 +66,7 @@ export default class GameStats {
     serverEvents(this.engine).subscribe('game.monster.killed', (_monsterEntity: BaseEntity, attackerEntity: BaseEntity) => {
       this.monsters_killed += 1;
       console.assert(attackerEntity.edict !== null, 'game.monster.killed attacker must have an edict');
-      this.engine.BroadcastClientEvent(true, clientEvent.STATS_UPDATED, 'monsters_killed', this.monsters_killed, attackerEntity.edict!);
+      this.engine.BroadcastClientEvent(EventDelivery.reliable, clientEvent.STATS_UPDATED, 'monsters_killed', this.monsters_killed, attackerEntity.edict!);
     });
   }
 
@@ -73,7 +74,7 @@ export default class GameStats {
     console.assert(playerEntity.edict !== null, 'sendToPlayer requires a player edict');
 
     for (const statSlot of gameStatSlots) {
-      this.engine.DispatchClientEvent(playerEntity.edict!, true, clientEvent.STATS_INIT, statSlot, this[statSlot]);
+      this.engine.DispatchClientEvent(playerEntity.edict!, EventDelivery.reliable, clientEvent.STATS_INIT, statSlot, this[statSlot]);
     }
   }
 }

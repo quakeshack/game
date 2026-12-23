@@ -1,6 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import type { EventDelivery } from '../../../../shared/EventDelivery.ts';
 import Vector from '../../../../shared/Vector.ts';
 import type BaseEntity from '../../entity/BaseEntity.ts';
 import { createInertEdict, createInertGameApi, createMutableEngineApi, recordSpawns, type EntityConstructor, type WithMutableEngine } from '../../../../../test/support/entityMocks.ts';
@@ -156,7 +157,7 @@ void describe('OldOneMonster QC fixes', () => {
     let removed = false;
     const gibEvents: Array<{ eventCode: clientEvent; model: string; origin: Vector; velocity: Vector }> = [];
 
-    oldOne.engine.BroadcastClientEvent = (_expedited: boolean, eventCode: clientEvent, model: string, origin: Vector, velocity: Vector) => {
+    oldOne.engine.BroadcastClientEvent = (_delivery: EventDelivery, eventCode: clientEvent, model: string, origin: Vector, velocity: Vector) => {
       gibEvents.push({ eventCode, model, origin, velocity });
     };
     recordSpawns(oldOne.engine);

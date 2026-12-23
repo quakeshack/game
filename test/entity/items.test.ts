@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import type { EventDelivery } from '../../../../shared/EventDelivery.ts';
 import type Vector from '../../../../shared/Vector.ts';
 import type { ScheduledThinkCallback } from '../../entity/BaseEntity.ts';
 import type { Sub } from '../../entity/Subs.ts';
@@ -152,7 +153,7 @@ void describe('Items', () => {
     backpack.startSound = (soundChannel, sfxName) => {
       sounds.push({ soundChannel, sfxName });
     };
-    engine.BroadcastClientEvent = (_expedited: boolean, eventType: number, origin: Vector) => {
+    engine.BroadcastClientEvent = (_delivery: EventDelivery, eventType: number, origin: Vector) => {
       tempEvents.push({ eventType, origin: origin.copy() });
     };
 
@@ -269,7 +270,7 @@ void describe('Items', () => {
     player.health = 100;
     player.items = items.IT_AXE | items.IT_SHOTGUN;
     player.startSound = () => {};
-    player.dispatchExpeditedEvent = (eventType: number, ...args: unknown[]) => {
+    player.dispatchEvent = (eventType: number, ...args: unknown[]) => {
       dispatched.push({ eventType, args });
     };
 

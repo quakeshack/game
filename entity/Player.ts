@@ -1,5 +1,6 @@
 import type { PlayerEntitySpawnParamsDynamic, SerializableType, ServerEngineAPI } from '../../../shared/GameInterfaces.ts';
 
+import { EventDelivery } from '../../../shared/EventDelivery.ts';
 import Vector from '../../../shared/Vector.ts';
 
 import { attn, channel, clientEvent, colors, content, damage, dead, deathType, effect, flags, hull, items, moveType, solid, waterlevel } from '../Defs.ts';
@@ -780,12 +781,11 @@ $frame axattd1 axattd2 axattd3 axattd4 axattd5 axattd6
     this.edict!.getClient()!.consolePrint(message);
   }
 
+  /**
+   * Sends a client event to this player alone, reliably: it arrives once and in order.
+   */
   dispatchEvent(eventType: number, ...args: SerializableType[]): void {
-    this.engine.DispatchClientEvent(this.edict!, false, eventType, ...args);
-  }
-
-  dispatchExpeditedEvent(eventType: number, ...args: SerializableType[]): void {
-    this.engine.DispatchClientEvent(this.edict!, true, eventType, ...args);
+    this.engine.DispatchClientEvent(this.edict!, EventDelivery.reliable, eventType, ...args);
   }
 
   protected _freshSpawnParameters(): void {
@@ -882,7 +882,7 @@ $frame axattd1 axattd2 axattd3 axattd4 axattd5 axattd6
       this.weaponframe = 0;
     }
 
-    this.dispatchExpeditedEvent(clientEvent.WEAPON_SELECTED, this.weapon);
+    this.dispatchEvent(clientEvent.WEAPON_SELECTED, this.weapon);
     this._enterRunningState();
   }
 
@@ -1710,7 +1710,7 @@ $frame axattd1 axattd2 axattd3 axattd4 axattd5 axattd6
       if (!this.engine.registered) {
         // every client gets it, as Quake's svc_sellscreen went to all of them
         for (const client of this.engine.IterateClients()) {
-          this.engine.DispatchClientEvent(client, false, clientEvent.SELL_SCREEN);
+          this.engine.DispatchClientEvent(client, EventDelivery.reliable, clientEvent.SELL_SCREEN);
         }
 
         return;
@@ -1842,7 +1842,7 @@ $frame axattd1 axattd2 axattd3 axattd4 axattd5 axattd6
     this.setOrigin(spot.origin);
 
     // Tell the client to start intermission.
-    this.dispatchExpeditedEvent(clientEvent.INTERMISSION_START, null, spot.origin, spot.angles);
+    this.dispatchEvent(clientEvent.INTERMISSION_START, null, spot.origin, spot.angles);
   }
 
   playerPreThink(): void {
@@ -1963,7 +1963,7 @@ $frame axattd1 axattd2 axattd3 axattd4 axattd5 axattd6
     if (actualAttacker instanceof PlayerEntity) {
       actualAttacker.frags += this.team > 0 && this.game.teamplay > 0 && actualAttacker.team === this.team ? -1 : 1;
       this.engine.BroadcastClientEvent(
-        true,
+        EventDelivery.reliable,
         clientEvent.OBITUARY,
         this.edictId ?? null,
         actualAttacker.edictId ?? null,
@@ -1971,7 +1971,7 @@ $frame axattd1 axattd2 axattd3 axattd4 axattd5 axattd6
         actualAttacker.items || 0,
       );
     } else {
-      this.engine.BroadcastClientEvent(true, clientEvent.OBITUARY, this.edictId ?? null, actualAttacker.edictId ?? null, 0, 0);
+      this.engine.BroadcastClientEvent(EventDelivery.reliable, clientEvent.OBITUARY, this.edictId ?? null, actualAttacker.edictId ?? null, 0, 0);
     }
 
     serverEvents(this.engine).publish('game.player.died', this, actualAttacker);
