@@ -12,6 +12,17 @@ import { ClientStats } from './Sync.ts';
 import { serializable, serializableObject, Serializer, type SerializableRecord } from '../helper/MiscHelpers.ts';
 import { clientEvents } from '../Events.ts';
 
+/** Where the list of those who talk begins, as a part of the screen's height. */
+const SPEAKERS_TOP = 0.3;
+
+/** Sizes in that list, in pixels. */
+const SPEAKER_CHARACTER_SIZE = 16;
+const SPEAKER_PADDING = 4;
+const SPEAKER_MARGIN = 8;
+
+const SPEAKER_COLOR = new Vector(0.6, 1.0, 0.6);
+const SPEAKER_BACKGROUND = new Vector(0.0, 0.0, 0.0);
+
 type AmmoSlot = 'ammo_shells' | 'ammo_nails' | 'ammo_rockets' | 'ammo_cells';
 type HUDColor = Vector;
 type HUDTexture = GLTexture | null;
@@ -957,6 +968,26 @@ export class Q1HUD {
   }
 
   /**
+   * Lists who can be heard on the voice chat right now, at the right edge of the screen.
+   */
+  protected _drawSpeakers(): void {
+    const { width, height } = this.engine.Screen;
+    let y = Math.floor(height * SPEAKERS_TOP);
+
+    for (const slot of this.engine.Voice.IterateSpeakers()) {
+      const line = `${this.engine.Session.GetScore(slot).name} )))`;
+      const lineWidth = line.length * SPEAKER_CHARACTER_SIZE + 2 * SPEAKER_PADDING;
+      const lineHeight = SPEAKER_CHARACTER_SIZE + 2 * SPEAKER_PADDING;
+      const x = width - lineWidth - SPEAKER_MARGIN;
+
+      this.engine.DrawRect(x, y, lineWidth, lineHeight, SPEAKER_BACKGROUND, 0.5);
+      this.engine.DrawString(x + SPEAKER_PADDING, y + SPEAKER_PADDING, line, SPEAKER_CHARACTER_SIZE / 8, SPEAKER_COLOR);
+
+      y += lineHeight + SPEAKER_MARGIN / 2;
+    }
+  }
+
+  /**
    * Draws a mini info bar at the top of the screen with game stats and level name.
    */
   protected _drawMiniInfo(offsetY = 0): void {
@@ -1004,6 +1035,9 @@ export class Q1HUD {
   }
 
   draw(): void {
+    // before the returns below: players talk to each other during an intermission as well
+    this._drawSpeakers();
+
     const shouldShowScoreboard = this._showScoreboard || this.game.clientdata.health <= 0;
 
     if (this.intermission.running) {

@@ -1,6 +1,7 @@
 import type { ClientEngineAPI } from '../../../../engine/client/ClientEngineAPI.ts';
-import type { ClientEdict, ClientEventValue, CvarOptions, PostProcessPulseDescriptor, PostProcessPulseOptions, PostProcessStack, PostProcessStackOptions } from '../../../../shared/GameInterfaces.ts';
+import type { ClientEdict, ClientEventValue, CvarOptions, PostProcessPulseDescriptor, PostProcessPulseOptions, PostProcessStack, PostProcessStackOptions, VoiceMicrophone } from '../../../../shared/GameInterfaces.ts';
 
+import { voiceStatus } from '../../../../shared/Defs.ts';
 import Vector from '../../../../shared/Vector.ts';
 
 // Real widget/layout classes -- safe to use directly in this mock even though production game
@@ -32,6 +33,20 @@ interface MockDiscoveredSession {
   readonly settings: Readonly<Record<string, string | number | boolean>>;
   readonly ping: number | null;
   readonly pingUnreachable: boolean;
+}
+
+/** The voice chat as a test sets it: `speakers` are the slots that can be heard. */
+interface MockVoice {
+  status: voiceStatus;
+  unavailableReason: string | null;
+  inputLevel: number;
+  speakers: number[];
+  microphones: VoiceMicrophone[];
+  /** What the player answers when the browser asks for the microphone. */
+  isAllowed: boolean;
+  IterateSpeakers(): Generator<number, void, void>;
+  OpenMicrophone(): Promise<boolean>;
+  GetMicrophones(): Promise<VoiceMicrophone[]>;
 }
 
 type MockSessionDiscoveryStatus = 'connecting' | 'live' | 'reconnecting' | 'unavailable';
@@ -284,6 +299,7 @@ export interface MockClientEngine {
   View: MockViewState;
   Time: MockTimeState;
   Session: MockSessionState;
+  Voice: MockVoice;
   Effects: {
     ParticleBurst(origin: Vector, color: number, count: number): void;
     Explosion(origin: Vector): void;
@@ -949,6 +965,23 @@ export function createMockClientEngine(
           ping: 0,
           colors: 0,
         };
+      },
+    },
+    Voice: {
+      status: voiceStatus.closed,
+      unavailableReason: null,
+      inputLevel: 0,
+      speakers: [],
+      microphones: [],
+      isAllowed: true,
+      *IterateSpeakers(this: MockVoice): Generator<number, void, void> {
+        yield* this.speakers;
+      },
+      OpenMicrophone(this: MockVoice): Promise<boolean> {
+        return Promise.resolve(this.isAllowed);
+      },
+      GetMicrophones(this: MockVoice): Promise<VoiceMicrophone[]> {
+        return Promise.resolve(this.microphones);
       },
     },
     Menu: createMockMenuAPI(),

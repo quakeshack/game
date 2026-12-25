@@ -85,7 +85,7 @@ void describe('Id1Menu.Init', () => {
 
     assert.deepEqual(
       [...pages.keys()].sort(),
-      ['alert', 'help', 'keys', 'launch_server', 'load', 'main', 'multiplayer', 'options', 'quit', 'save', 'singleplayer'].sort(),
+      ['alert', 'help', 'keys', 'launch_server', 'load', 'main', 'multiplayer', 'options', 'quit', 'save', 'singleplayer', 'voice'].sort(),
     );
 
     engine.Menu.Push('main');
@@ -403,7 +403,7 @@ void describe('Id1Menu.Init with classicFrontend: false', () => {
   void test('registers only the shared utility pages, not the classic single-player front end', async () => {
     const { pages } = await initId1Menu({ classicFrontend: false });
 
-    assert.deepEqual([...pages.keys()].sort(), ['alert', 'keys', 'options', 'quit']);
+    assert.deepEqual([...pages.keys()].sort(), ['alert', 'keys', 'options', 'quit', 'voice']);
   });
 
   void test('registers no help command, since it builds no help page', async () => {
