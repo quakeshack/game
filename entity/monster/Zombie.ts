@@ -9,6 +9,11 @@ import { serializableObject, serializable } from '../../helper/MiscHelpers.ts';
 import BaseEntity from '../BaseEntity.ts';
 import { WalkMonster } from './BaseMonster.ts';
 
+/**
+ * QUAKED monster_zombie (1 0 0) (-16 -16 -24) (16 16 40) Crucified Ambush
+ * Zombie, throws its flesh and gets up again unless it is gibbed.
+ * Crucified: hangs on a wall as a decoration that cannot be hurt. Put the box 12 units into the wall to look right.
+ */
 @serializableObject
 export default class ZombieMonster extends WalkMonster {
   static classname = 'monster_zombie';

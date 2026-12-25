@@ -6,6 +6,10 @@ import { serializableObject, serializable } from '../../helper/MiscHelpers.ts';
 import BaseEntity from '../BaseEntity.ts';
 import { WalkMonster } from './BaseMonster.ts';
 
+/**
+ * QUAKED monster_dog (1 0 0) (-32 -32 -24) (32 32 40) Ambush
+ * Rottweiler, bites and leaps.
+ */
 @serializableObject
 export default class DogMonsterEntity extends WalkMonster {
   static classname = 'monster_dog';

@@ -79,6 +79,19 @@ export function CopyToBodyQue(game: ServerGameAPI, entity: PlayerEntity): void {
   game.bodyque_head = nextBody instanceof BodyqueEntity ? nextBody : bodyqueHead;
 }
 
+/**
+ * QUAKED worldspawn (0 0 0) ?
+ * Only used for the world entity.
+ *
+ * "message" the level name
+ * "sounds" the CD track to play
+ * "skyname" a skybox, the start of the names of its six pictures in gfx/env
+ * "wad" the texture WAD files, only used by the compiler tools
+ * "worldtype" decides how keys look and how key doors sound
+ * 0) medieval
+ * 1) metal (runes)
+ * 2) base
+ */
 @serializableObject
 export class WorldspawnEntity extends BaseEntity {
   static classname = 'worldspawn';

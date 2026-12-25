@@ -17,6 +17,7 @@ export class WizardMissile extends BaseSpike {
 
 /**
  * QUAKED monster_wizard (1 0 0) (-16 -16 -24) (16 16 40) Ambush
+ * Scrag, flies and spits.
  */
 @serializableObject
 export default class WizardMonsterEntity extends FlyMonster {

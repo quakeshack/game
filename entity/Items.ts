@@ -720,7 +720,7 @@ export class RadsuitEntity extends BaseArtifactEntity {
 
 /**
  * QUAKED item_artifact_super_damage (0 .5 .8) (-16 -16 -24) (16 16 32)
- * The next attack from the player will do 4x damage
+ * The attacks of the player do 4x damage for 30 seconds
  */
 @serializableObject
 export class SuperDamageEntity extends BaseArtifactEntity {
@@ -821,8 +821,8 @@ export class SigilEntity extends BaseItemEntity {
 /**
  * QUAKED item_health (.3 .3 1) (0 0 0) (32 32 32) rotten megahealth
  * Health box. Normally gives 25 points.
- * Rotten box heals 5-10 points,
- * megahealth will add 100 health, then
+ * Rotten box heals 15 points,
+ * megahealth will add 100 health (up to 250), then
  * rot you down to your maximum health limit,
  * one point per second.
  */

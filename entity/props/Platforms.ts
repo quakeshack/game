@@ -27,7 +27,7 @@ type PlatformSoundPair = readonly [string | null, string | null];
  * using the model height.
  * "sounds"
  * 1) base fast
- * 2) chain slow
+ * 2) chain slow (default)
  */
 @serializableObject
 export class PlatformEntity extends BasePropEntity {
@@ -420,6 +420,18 @@ export class TrainEntity extends BasePropEntity {
   }
 }
 
+/**
+ * QUAKED func_rotating (0 .5 .8) ? START_ON REVERSE X_AXIS Y_AXIS TOUCH_PAIN STOP
+ * Turns around its origin, which is the middle of an "origin" brush in it. If targeted, it will toggle between turning and standing still.
+ * START_ON: turns from the start.
+ * REVERSE: turns the other way.
+ * X_AXIS, Y_AXIS: turns around that axis instead of the vertical one.
+ * TOUCH_PAIN: hurts whoever touches it while it turns.
+ * STOP: stops when something blocks it.
+ *
+ * "speed" degrees a second, 100 default
+ * "dmg" damage to inflict when blocked or, with TOUCH_PAIN, touched (2 default)
+ */
 @serializableObject
 export class RotatingEntity extends BasePropEntity {
   static classname = 'func_rotating';

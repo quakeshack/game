@@ -95,11 +95,10 @@ export class RelayTriggerEntity extends BaseTriggerEntity {
  * "wait": seconds between triggerings (.2 default).
  * If notouch is set, the trigger is only fired by other entities, not by touching.
  * NOTOUCH has been obsoleted by trigger_relay.
- * sounds
+ * "sounds"
  * 1) secret
  * 2) beep beep
  * 3) large switch
- * 4)
  * set "message" to text string
  */
 @serializableObject
@@ -202,13 +201,12 @@ export class MultipleTriggerEntity extends BaseTriggerEntity {
  * You must set the key "target" to the name of another object in the level that has a matching
  * "targetname". If "health" is set, the trigger must be killed to activate.
  * If notouch is set, the trigger is only fired by other entities, not by touching.
- * If "killtarget" is set, any objects that have a matching "target" will be removed when the trigger is fired.
+ * If "killtarget" is set, any objects that have a matching "targetname" will be removed when the trigger is fired, and "target" is not fired.
  * If "angle" is set, the trigger will only fire when someone is facing the direction of the angle. Use "360" for an angle of 0.
- * sounds
+ * "sounds"
  * 1) secret
  * 2) beep beep
  * 3) large switch
- * 4)
  * set "message" to text string
  */
 @serializableObject
@@ -224,12 +222,8 @@ export class OnceTriggerEntity extends MultipleTriggerEntity {
 /**
  * QUAKED trigger_secret (.5 .5 .5) ?
  * Secret counter trigger.
- * sounds
- * 1) secret
- * 2) beep beep
- * 3)
- * 4)
- * set "message" to text string
+ * It always plays the secret sound.
+ * "message" text to show, "You found a secret area!" default
  */
 @serializableObject
 export class SecretTriggerEntity extends OnceTriggerEntity {
@@ -265,10 +259,10 @@ export class SecretTriggerEntity extends OnceTriggerEntity {
  * QUAKED trigger_counter (.5 .5 .5) ? nomessage
  * Acts as an intermediary for an action that takes multiple inputs.
  *
- * If nomessage is not set, it will print "1 more..." etc when triggered and
- * "sequence complete" when finished.
+ * If nomessage is not set, it will print "Only 1 more to go..." etc when triggered and
+ * "Sequence completed!" when finished.
  *
- * Optional "message" key allows customization of the complete message shown to the player.
+ * Optional "message" key replaces the message shown to the player when finished.
  *
  * After the counter has been triggered "count" times (default 2), it will fire all of its targets and remove itself.
  */
@@ -328,7 +322,7 @@ export class InfoTeleportDestination extends BaseEntity {
 
 /**
  * QUAKED trigger_teleport (.5 .5 .5) ? PLAYER_ONLY SILENT
- * Any object touching this will be transported to the corresponding info_teleport_destination entity.
+ * Any living player or monster touching this will be transported to the corresponding info_teleport_destination entity.
  * You must set the "target" field, and create an object with a "targetname" field that matches.
  *
  * If the trigger_teleport has a targetname, it will only teleport entities when it has been fired.
@@ -454,7 +448,7 @@ export class TeleportTriggerEntity extends BaseTriggerEntity {
 
 /**
  * QUAKED trigger_onlyregistered (.5 .5 .5) ?
- * Only fires if playing the registered version, otherwise prints a message.
+ * Only fires if playing the registered version, otherwise prints "message".
  */
 @serializableObject
 export class OnlyRegisteredTriggerEntity extends BaseTriggerEntity {
@@ -562,9 +556,9 @@ export class ChangeLevelTriggerEntity extends BaseTriggerEntity {
 
 /**
  * QUAKED trigger_hurt (.5 .5 .5) ?
- * Any object touching this will be hurt.
- * Set dmg to damage amount (default: 5).
- * Optional netname.
+ * Any object touching this will be hurt once a second.
+ * "dmg" damage amount, 5 default
+ * "netname" optional name
  */
 @serializableObject
 export class TriggerHurtEntity extends BaseTriggerEntity {
@@ -596,7 +590,9 @@ export class TriggerHurtEntity extends BaseTriggerEntity {
 
 /**
  * QUAKED trigger_push (.5 .5 .5) ? PUSH_ONCE
- * Pushes the player and other objects.
+ * Pushes the player and other objects in the direction of its angle.
+ * PUSH_ONCE removes it after the first push.
+ * "speed" 1000 default
  */
 @serializableObject
 export class TriggerPushEntity extends BaseTriggerEntity {

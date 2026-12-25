@@ -10,6 +10,10 @@ import { WalkMonster } from './BaseMonster.ts';
 
 type TarbabyTouchState = 'normal' | 'jumping';
 
+/**
+ * QUAKED monster_tarbaby (1 0 0) (-16 -16 -24) (16 16 40) Ambush
+ * Spawn, jumps at its enemy and explodes when it dies.
+ */
 @serializableObject
 export default class TarbabyMonsterEntity extends WalkMonster {
   static classname = 'monster_tarbaby';

@@ -378,8 +378,7 @@ export abstract class BaseDoorEntity extends BasePropEntity {
  * "lip" lip remaining at end of move (8 default)
  * "dmg" damage to inflict when blocked (2 default)
  * "sounds"
- * 0) no sound
- * 1) stone
+ * 1) stone (default)
  * 2) base
  * 3) stone chain
  * 4) screechy metal
@@ -622,20 +621,23 @@ export class DoorEntity extends BaseDoorEntity {
 /**
  * QUAKED func_door_secret (0 .5 .8) ? open_once 1st_left 1st_down no_shoot always_shoot
  * Basic secret door. Slides back, then to the side. Angle determines direction.
- * wait = number of seconds before coming back
+ * open_once = stays open
  * 1st_left = first move is left of arrow
  * 1st_down = first move is down from arrow
+ * no_shoot = has no effect, a door without a targetname can always be shot open
  * always_shoot = even if targeted, keep shootable
- * t_width = override width to move back (or height if going down)
- * t_length = override length to move sideways
+ *
+ * "wait" number of seconds before coming back (5 default)
+ * "t_width" override width to move back (or height if going down)
+ * "t_length" override length to move sideways
  * "dmg" damage to inflict when blocked (2 default)
  *
  * If a secret door has a targetname, it will only be opened by its button or trigger,
- * not by damage.
+ * not by damage, unless always_shoot is set.
  * "sounds"
  * 1) medieval
  * 2) metal
- * 3) base
+ * 3) base (default)
  */
 @serializableObject
 export class SecretDoorEntity extends BaseDoorEntity {

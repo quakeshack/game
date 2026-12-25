@@ -81,7 +81,8 @@ export class ShalrathMissileEntity extends BaseProjectile {
 }
 
 /**
- * QUAKED monster_shalrath (1 0 0) (-32 -32 -24) (32 32 48) Ambush
+ * QUAKED monster_shalrath (1 0 0) (-32 -32 -24) (32 32 64) Ambush
+ * Vore, throws spiked balls that follow their target.
  */
 @serializableObject
 export default class ShalrathMonsterEntity extends WalkMonster {

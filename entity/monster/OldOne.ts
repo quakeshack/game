@@ -13,7 +13,8 @@ import BaseMonster from './BaseMonster.ts';
 import { serverEvents } from '../../Events.ts';
 
 /**
- * QUAKED monster_oldone (1 0 0) (-16 -16 -24) (16 16 32)
+ * QUAKED monster_oldone (1 0 0) (-160 -128 -24) (160 128 256)
+ * Shub-Niggurath, the final boss. Only telefragging kills it.
  */
 @serializableObject
 export class OldOneMonster extends BaseMonster {

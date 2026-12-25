@@ -2,8 +2,7 @@ import { serializableObject, serializable } from '../../helper/MiscHelpers.ts';
 import { NullEntity } from '../Misc.ts';
 
 /**
- * QUAKED func_fog
- *
+ * QUAKED func_fog (0.5 0.5 0.5) ?
  * Support entity for volumetric fog volumes.
  *
  * Fields:
