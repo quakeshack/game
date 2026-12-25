@@ -453,6 +453,19 @@ void describe('Id1Menu.Init with classicFrontend: false', () => {
     assert.ok(keysPage.items.some((item) => item instanceof KeyBindItem && item.command === '+attack'));
   });
 
+  void test('a mod replaces the rows of the keys page and says what the default keys are', async () => {
+    const { engine, pages } = await initId1Menu({
+      classicFrontend: false,
+      keyBindingRows: [['+mod_action', 'mod action']],
+      defaultConfigs: ['default.cfg', 'mod.cfg'],
+    });
+
+    assert.deepEqual(pageNamed(pages, 'keys').items.map((item) => item instanceof KeyBindItem && [item.command, item.label]), [['+mod_action', 'mod action']]);
+
+    void itemLabelled(pageNamed(pages, 'options'), 'Reset to defaults', Action).action();
+    assert.equal(engine.appendedConsoleText.join(''), 'exec default.cfg\nexec mod.cfg\n');
+  });
+
   void test('host.quit-requested still opens the quit page', async () => {
     const { engine } = await initId1Menu({ classicFrontend: false });
 
