@@ -204,6 +204,39 @@ void describe('id1 client HUD state', () => {
     assert.equal(engine.commands.has('-showscores'), false);
   });
 
+  void test('lists who can be heard, also during an intermission', () => {
+    const names = ['Ranger', 'Grunt', 'Ogre'];
+    const engine = createMockClientEngine({
+      Session: { GetScore: (slot: number) => ({ isActive: true, frags: 0, name: names[slot], ping: 0, colors: 0 }) },
+    });
+
+    Q1HUD.Init(asClientEngineAPI(engine));
+
+    try {
+      const hud = new Q1HUD(createGame(engine), asClientEngineAPI(engine));
+
+      hud.init();
+      engine.Voice.speakers = [2, 0];
+
+      for (const mode of [intermissionMode.NONE, intermissionMode.FINALE]) {
+        engine.Session.intermission = mode;
+        engine.drawStrings.length = 0;
+        hud.draw();
+
+        const lines = engine.drawStrings.filter(({ text }) => names.some((name) => text.startsWith(name)));
+
+        assert.deepEqual(lines.map(({ text }) => text.split(' ')[0]), ['Ogre', 'Ranger']);
+        assert.ok(lines[0].y + 8 * lines[0].scale <= lines[1].y, 'the lines are apart');
+
+        for (const { x, text, scale } of lines) {
+          assert.ok(x + text.length * 8 * scale <= engine.Screen.width);
+        }
+      }
+    } finally {
+      Q1HUD.Shutdown(asClientEngineAPI(engine));
+    }
+  });
+
   void test('shows the solo scoreboard automatically when the player is dead', () => {
     const engine = createMockClientEngine();
 
