@@ -2,6 +2,7 @@ import type { ClientEngineAPI, DiscoveredSession, HostAlertEvent, KeyBindItem, M
 
 import { K } from '../../../shared/Keys.ts';
 import { intermissionMode } from '../Defs.ts';
+import VoiceMenu from './VoiceMenu.ts';
 
 const MAX_SAVEGAMES = 12;
 
@@ -56,6 +57,7 @@ const DEFAULT_KEY_BINDING_ROWS: readonly KeyBindingRow[] = [
   ['+klook', 'keyboard look'],
   ['+moveup', 'swim up'],
   ['+movedown', 'swim down'],
+  ['+voip', 'talk (hold)'],
 ];
 
 type QuitMessage = [string, string, string, string];
@@ -97,7 +99,7 @@ export interface Id1MenuOptions {
    * Whether to build id1's classic single-player front end (main/singleplayer/load/save/
    * multiplayer/launch_server/help pages, and the pics/sound only they use). Total-conversion
    * mods that replace the main menu should pass `false` -- they still get the
-   * shared options/keys/quit/alert pages, which every mod needs.
+   * shared options/keys/voice/quit/alert pages, which every mod needs.
    */
   readonly classicFrontend?: boolean;
 
@@ -183,6 +185,7 @@ export default class Id1Menu {
 
     Id1Menu.#buildOptionsPage(engineAPI, defaultConfigs);
     Id1Menu.#buildKeysPage(engineAPI, keyBindingRows);
+    VoiceMenu.build(engineAPI);
     Id1Menu.#buildQuitPage(engineAPI);
     Id1Menu.#buildAlertPage(engineAPI);
 
@@ -563,6 +566,7 @@ export default class Id1Menu {
       layout: new VerticalLayout({ startY: 32, spacing: 0, valueX: 220, cursorX: 200 }),
       items: [
         new Action({ label: 'Customize controls', action: () => { Menu.Push('keys'); } }),
+        new Action({ label: 'Voice chat', action: () => { Menu.Push('voice'); } }),
         new Action({
           label: 'Go to console',
           action: () => {
