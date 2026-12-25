@@ -1,7 +1,8 @@
 import { BaseClientEdictHandler } from '../../../../shared/ClientEdict.ts';
 import Vector from '../../../../shared/Vector.ts';
 
-import { colors, effect, items } from '../../Defs.ts';
+import { colors, items } from '../../Defs.ts';
+import { MuzzleFlashes } from './MuzzleFlashes.ts';
 
 /**
  * The joints of a skeletal player model that bend with where the player looks, and how much of the look pitch each takes. Together
@@ -13,9 +14,6 @@ const LOOK_JOINTS = [
   ['neck', 0.25],
   ['head', 0.35],
 ] as const;
-
-/** How long after the frame that read it a shot is still worth a flash, in seconds: a flash lasts a fifth of a second. */
-const SHOT_FRESH_TIME = 0.2;
 
 /**
  * The server sends a third of the view pitch as the player entity's pitch (`angles[0] = -v_angle[0] / 3`), to tilt the body of an alias
@@ -31,25 +29,10 @@ export class PlayerClientEdictHandler extends BaseClientEdictHandler {
 
   readonly #jointAngles = new Vector();
 
-  /** The shots (`ClientEdict.muzzleFlashCount`) that the last `emit()` knew of, `null` before the first. */
-  #shotsSeen: number | null = null;
+  readonly #muzzleFlashes = new MuzzleFlashes(this);
 
-  /**
-   * How many shots were fired since the previous `emit()` and are still fresh, for the `emit()` that is running. The bit of `EF_MUZZLEFLASH`
-   * can be set and cleared again between two frames (two datagrams read in one frame), so the count the engine keeps is what to ask;
-   * a shot that the player was out of view for is left out, and the first `emit()` reports none.
-   */
+  /** How many shots were fired since the previous `emit()` and are still fresh, for the `emit()` that is running (`MuzzleFlashes.takeNewShots`). */
   protected _newShots = 0;
-
-  #countNewShots(): void {
-    const shots = this.clientEdict.muzzleFlashCount;
-    const fresh = this.#shotsSeen === null ? 0 : shots - this.#shotsSeen;
-    // the shot was stamped with the clock as it stood when the frame began to read messages, so by now it is one frame old whatever happened
-    const recent = this.engine.Time.local - this.clientEdict.muzzleFlashTime < SHOT_FRESH_TIME + this.engine.Time.frame;
-
-    this.#shotsSeen = shots;
-    this._newShots = fresh > 0 && recent ? fresh : 0;
-  }
 
   /**
    * Bends the spine, neck and head of a skeletal player model with the look pitch, and keeps the body itself upright then. A model
@@ -75,7 +58,7 @@ export class PlayerClientEdictHandler extends BaseClientEdictHandler {
 
   override emit(): void {
     this.#bendWithLookPitch();
-    this.#countNewShots();
+    this._newShots = this.#muzzleFlashes.takeNewShots();
 
     const extended = this.clientEdict.extended;
     const extendedItems = extended?.items ?? 0;
@@ -96,25 +79,6 @@ export class PlayerClientEdictHandler extends BaseClientEdictHandler {
       dynamicLight.die = this.engine.Time.local + 0.1;
     }
 
-    if ((this.clientEdict.effects & effect.EF_MUZZLEFLASH) !== 0 || this._newShots > 0) {
-      const dynamicLight = this.engine.AllocateDynamicLight(this.clientEdict.num);
-      const flashOrigin = new Vector();
-
-      if (this.engine.GetMuzzleFlashOrigin(this.clientEdict, flashOrigin)) {
-        // a player model with a tag at the muzzle, or a weapon in the hand that has one
-        dynamicLight.origin = flashOrigin;
-      } else {
-        const forwardVector = this.clientEdict.angles.angleVectors().forward;
-        dynamicLight.origin = new Vector(
-          this.clientEdict.origin[0] + 20.0 * forwardVector[0],
-          this.clientEdict.origin[1] + 20.0 * forwardVector[1],
-          this.clientEdict.origin[2] + 16.0 + 20.0 * forwardVector[2],
-        );
-      }
-      dynamicLight.radius = 200.0 + Math.random() * 32.0;
-      dynamicLight.minlight = 32.0;
-      dynamicLight.die = this.engine.Time.local + 0.2;
-      dynamicLight.color = new Vector(1.0, 0.95, 0.85);
-    }
+    this.#muzzleFlashes.light(this._newShots);
   }
 }

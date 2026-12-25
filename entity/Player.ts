@@ -2039,6 +2039,10 @@ $frame axattd1 axattd2 axattd3 axattd4 axattd5 axattd6
   override isActor(): boolean {
     return true;
   }
+
+  override isCombatTarget(): boolean {
+    return true;
+  }
 }
 
 @serializableObject

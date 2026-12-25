@@ -122,6 +122,10 @@ export default abstract class BaseMonster extends BaseEntity {
     return true;
   }
 
+  override isCombatTarget(): boolean {
+    return true;
+  }
+
   clear(): void {
     super.clear();
     this.enemy = null;
