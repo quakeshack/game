@@ -32,7 +32,12 @@ const START_SERVER_ACTIONS: readonly { readonly label: string; readonly commands
   },
 ];
 
-const bindnames: [string, string][] = [
+/**
+ * A command the player can bind a key to on the keys page, and what the page calls it. There is room for 14 characters.
+ */
+export type KeyBindingRow = readonly [command: string, label: string];
+
+const DEFAULT_KEY_BINDING_ROWS: readonly KeyBindingRow[] = [
   ['+attack', 'attack'],
   ['impulse 10', 'change weapon'],
   ['+jump', 'jump / swim up'],
@@ -95,6 +100,18 @@ export interface Id1MenuOptions {
    * shared options/keys/quit/alert pages, which every mod needs.
    */
   readonly classicFrontend?: boolean;
+
+  /**
+   * What the keys page offers, instead of the controls of Quake. The page has room for 21 rows, the Back button is
+   * below them.
+   */
+  readonly keyBindingRows?: readonly KeyBindingRow[];
+
+  /**
+   * The configuration files "Reset to defaults" runs, one after the other. Quake's `default.cfg` starts by removing
+   * every binding, so a mod that brings its own keys in another file has to name that one as well.
+   */
+  readonly defaultConfigs?: readonly string[];
 }
 
 let pics: MenuPics = null!;
@@ -122,7 +139,7 @@ export default class Id1Menu {
   static #hasHelpPage = false;
 
   static Init(engineAPI: ClientEngineAPI, options: Id1MenuOptions = {}): void {
-    const { classicFrontend = true } = options;
+    const { classicFrontend = true, keyBindingRows = DEFAULT_KEY_BINDING_ROWS, defaultConfigs = ['default.cfg'] } = options;
     const { Menu } = engineAPI;
 
     Id1Menu.#hasHelpPage = classicFrontend;
@@ -164,8 +181,8 @@ export default class Id1Menu {
       Id1Menu.#buildHelpPage(engineAPI);
     }
 
-    Id1Menu.#buildOptionsPage(engineAPI);
-    Id1Menu.#buildKeysPage(engineAPI);
+    Id1Menu.#buildOptionsPage(engineAPI, defaultConfigs);
+    Id1Menu.#buildKeysPage(engineAPI, keyBindingRows);
     Id1Menu.#buildQuitPage(engineAPI);
     Id1Menu.#buildAlertPage(engineAPI);
 
@@ -536,7 +553,7 @@ export default class Id1Menu {
     Menu.RegisterPage('launch_server', launchServerPage);
   }
 
-  static #buildOptionsPage(engineAPI: ClientEngineAPI): void {
+  static #buildOptionsPage(engineAPI: ClientEngineAPI, defaultConfigs: readonly string[]): void {
     const { Menu } = engineAPI;
     const { Action, Slider, Toggle, MenuPage: MenuPageClass, VerticalLayout } = Menu;
 
@@ -553,7 +570,10 @@ export default class Id1Menu {
             Menu.ToggleConsole();
           },
         }),
-        new Action({ label: 'Reset to defaults', action: () => { engineAPI.AppendConsoleText('exec default.cfg\n'); } }),
+        new Action({
+          label: 'Reset to defaults',
+          action: () => { engineAPI.AppendConsoleText(defaultConfigs.map((config) => `exec ${config}\n`).join('')); },
+        }),
         new Slider({ label: 'Screen size', cvar: 'viewsize', step: 10 }),
         new Slider({ label: 'Brightness', cvar: 'gamma', step: 0.05, invert: true }),
         new Slider({ label: 'Mouse Speed', cvar: 'sensitivity', min: 1, max: 11, step: 0.5 }),
@@ -585,14 +605,14 @@ export default class Id1Menu {
     Menu.RegisterPage('options', optionsPage);
   }
 
-  static #buildKeysPage(engineAPI: ClientEngineAPI): void {
+  static #buildKeysPage(engineAPI: ClientEngineAPI, keyBindingRows: readonly KeyBindingRow[]): void {
     const { Menu } = engineAPI;
     const { KeyBindItem: KeyBindItemClass, MenuPage: MenuPageClass, VerticalLayout } = Menu;
 
     const keysPage = new MenuPageClass({
       titlePic: pics.ttl_cstm,
       layout: new VerticalLayout({ startY: 48, spacing: 0, labelX: 16, showCursor: false }),
-      items: bindnames.map(([command, label]) => new KeyBindItemClass({ label, command })),
+      items: keyBindingRows.map(([command, label]) => new KeyBindItemClass({ label, command })),
       onEscape: () => { Menu.Pop(); },
       customDraw: (page) => {
         page.layout?.draw(page.items, page.cursor);
