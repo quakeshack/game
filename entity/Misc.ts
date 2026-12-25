@@ -35,7 +35,8 @@ export class InfoNotNullEntity extends BaseEntity {
 }
 
 /**
- * Legacy alias used by some maps and editors for a persistent point target,
+ * QUAKED misc_null (0 0.5 0) (-4 -4 -4) (4 4 4)
+ * The same as info_notnull. Legacy alias used by some maps and editors for a persistent point target,
  * e.g. player statue in END.BSP.
  */
 @serializableObject
@@ -47,7 +48,7 @@ export class MiscNullEntity extends InfoNotNullEntity {
  * QUAKED func_areaportal (0 0 0) ?
  *
  * This is a non-visible object that divides the world into
- * areas that are seperated when this portal is not activated.
+ * areas that are separated when this portal is not activated.
  * Usually enclosed in the middle of a door.
  */
 @serializableObject
@@ -293,7 +294,7 @@ export class YellowLargeFlameLightEntity extends TorchLightEntity {
 }
 
 /**
- * QUAKED light_flame_small_yellow (0 1 0) (-8 -8 -8) (8 8 8) START_OFF
+ * QUAKED light_flame_small_yellow (0 1 0) (-8 -8 -8) (8 8 8)
  * Small yellow flame ball.
  */
 @serializableObject
@@ -307,7 +308,7 @@ export class YellowSmallFlameLightEntity extends TorchLightEntity {
 }
 
 /**
- * QUAKED light_flame_small_white (0 1 0) (-10 -10 -40) (10 10 40) START_OFF
+ * QUAKED light_flame_small_white (0 1 0) (-10 -10 -40) (10 10 40)
  * Small white flame ball.
  */
 @serializableObject
@@ -362,7 +363,8 @@ export class FireballEntity extends BaseEntity {
 
 /**
  * QUAKED misc_fireball (0 .5 .8) (-8 -8 -8) (8 8 8)
- * Lava Balls.
+ * Throws a lava ball up every now and then, at random within five seconds.
+ * "speed" how fast it flies up, 1000 default
  */
 @serializableObject
 export class FireballSpawnerEntity extends BaseEntity {
@@ -455,6 +457,10 @@ export class BaseAmbientSound extends BaseEntity {
   }
 }
 
+/**
+ * QUAKED ambient_comp_hum (0.3 0.1 0.6) (-10 -10 -8) (10 10 8)
+ * Humming of a computer. A looping sound at this point.
+ */
 @serializableObject
 export class AmbientCompHum extends BaseAmbientSound {
   static classname = 'ambient_comp_hum';
@@ -462,6 +468,10 @@ export class AmbientCompHum extends BaseAmbientSound {
   static _volume = 1.0;
 }
 
+/**
+ * QUAKED ambient_drone (0.3 0.1 0.6) (-10 -10 -8) (10 10 8)
+ * Deep drone of a machine. A looping sound at this point.
+ */
 @serializableObject
 export class AmbientDrone extends BaseAmbientSound {
   static classname = 'ambient_drone';
@@ -469,6 +479,10 @@ export class AmbientDrone extends BaseAmbientSound {
   static _volume = 0.5;
 }
 
+/**
+ * QUAKED ambient_suck_wind (0.3 0.1 0.6) (-10 -10 -8) (10 10 8)
+ * Wind that is sucked in. A looping sound at this point.
+ */
 @serializableObject
 export class AmbientSuckWind extends BaseAmbientSound {
   static classname = 'ambient_suck_wind';
@@ -476,6 +490,10 @@ export class AmbientSuckWind extends BaseAmbientSound {
   static _volume = 1.0;
 }
 
+/**
+ * QUAKED ambient_flouro_buzz (0.3 0.1 0.6) (-10 -10 -8) (10 10 8)
+ * Buzzing of a broken fluorescent light. A looping sound at this point.
+ */
 @serializableObject
 export class AmbientFlouroBuzz extends BaseAmbientSound {
   static classname = 'ambient_flouro_buzz';
@@ -483,6 +501,10 @@ export class AmbientFlouroBuzz extends BaseAmbientSound {
   static _volume = 1.0;
 }
 
+/**
+ * QUAKED ambient_drip (0.3 0.1 0.6) (-10 -10 -8) (10 10 8)
+ * Dripping water. A looping sound at this point.
+ */
 @serializableObject
 export class AmbientDrip extends BaseAmbientSound {
   static classname = 'ambient_drip';
@@ -490,6 +512,10 @@ export class AmbientDrip extends BaseAmbientSound {
   static _volume = 0.5;
 }
 
+/**
+ * QUAKED ambient_thunder (0.3 0.1 0.6) (-10 -10 -8) (10 10 8)
+ * Thunder. A looping sound at this point.
+ */
 @serializableObject
 export class AmbientThunder extends BaseAmbientSound {
   static classname = 'ambient_thunder';
@@ -497,6 +523,10 @@ export class AmbientThunder extends BaseAmbientSound {
   static _volume = 0.5;
 }
 
+/**
+ * QUAKED ambient_light_buzz (0.3 0.1 0.6) (-10 -10 -8) (10 10 8)
+ * Humming of a fluorescent light. A looping sound at this point.
+ */
 @serializableObject
 export class AmbientLightBuzz extends BaseAmbientSound {
   static classname = 'ambient_light_buzz';
@@ -504,6 +534,10 @@ export class AmbientLightBuzz extends BaseAmbientSound {
   static _volume = 0.5;
 }
 
+/**
+ * QUAKED ambient_swamp1 (0.3 0.1 0.6) (-10 -10 -8) (10 10 8)
+ * Swamp, first variety. A looping sound at this point.
+ */
 @serializableObject
 export class AmbientSwamp1 extends BaseAmbientSound {
   static classname = 'ambient_swamp1';
@@ -511,6 +545,10 @@ export class AmbientSwamp1 extends BaseAmbientSound {
   static _volume = 0.5;
 }
 
+/**
+ * QUAKED ambient_swamp2 (0.3 0.1 0.6) (-10 -10 -8) (10 10 8)
+ * Swamp, second variety. A looping sound at this point.
+ */
 @serializableObject
 export class AmbientSwamp2 extends BaseAmbientSound {
   static classname = 'ambient_swamp2';
@@ -732,7 +770,9 @@ export class SmallBarrelEntity extends BaseBarrelEntity {
 
 /**
  * QUAKED path_corner (0.5 0.3 0) (-8 -8 -8) (8 8 8)
- * Monsters will continue walking towards the next target corner.
+ * Monsters will continue walking towards the next target corner. Trains (func_train) move from corner to corner.
+ * "target" the next corner
+ * "wait" seconds a train stops here
  */
 @serializableObject
 export class PathCornerEntity extends BaseEntity {
@@ -768,7 +808,7 @@ export class PathCornerEntity extends BaseEntity {
 
 /**
  * QUAKED trap_spikeshooter (0 .5 .8) (-8 -8 -8) (8 8 8) superspike laser
- * When triggered, fires a spike in the direction set in QuakeEd.
+ * When triggered, fires a spike in the direction of its angle.
  * Laser is only for REGISTERED.
  */
 @serializableObject
@@ -823,7 +863,7 @@ export class TrapSpikeshooterEntity extends BaseEntity {
 
 /**
  * QUAKED trap_shooter (0 .5 .8) (-8 -8 -8) (8 8 8) superspike laser
- * Continuously fires spikes.
+ * Continuously fires spikes in the direction of its angle.
  * "wait" time between spikes (1.0 default).
  * "nextthink" delay before firing first spike, so multiple shooters can be staggered.
  */

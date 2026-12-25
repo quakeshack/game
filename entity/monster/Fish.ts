@@ -7,9 +7,8 @@ import BaseEntity from '../BaseEntity.ts';
 import { SwimMonster } from './BaseMonster.ts';
 
 /**
- * QUAKED monster_fish (1 0 0) (-16 -16 -24) (16 16 24)
- *
- * Rotfish — an underwater melee-only monster.
+ * QUAKED monster_fish (1 0 0) (-16 -16 -24) (16 16 24) Ambush
+ * Rotfish, lives under water and only bites.
  */
 @serializableObject
 export default class FishMonsterEntity extends SwimMonster {

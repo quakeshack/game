@@ -9,6 +9,10 @@ import { PlayerEntity } from '../Player.ts';
 import { Grenade } from '../Weapons.ts';
 import BaseMonster, { WalkMonster } from './BaseMonster.ts';
 
+/**
+ * QUAKED monster_ogre (1 0 0) (-32 -32 -24) (32 32 64) Ambush
+ * Ogre, throws grenades and has a chainsaw.
+ */
 @serializableObject
 export default class OgreMonsterEntity extends WalkMonster {
   static classname = 'monster_ogre';

@@ -228,7 +228,7 @@ RFC 2119 applies.
 * Every entity must have a unique classname.
 * Every entity class should end with “Entity” in their name.
 * Every entity class must not change their `classname` during their lifetime.
-* Every entity class must have a `QUAKED` jsdoc.
+* Every entity class a mapper can place must have a `QUAKED` jsdoc. The `entities.def` for map editors is made from them by `scripts/sync-entities-def.mts` of the engine.
 * The game code must not spawn “naked” entities using `spawn()` and simply setting fields during runtime.
 * The game code must not assume internal structures of the engine.
 * The game code must not use global variables.

@@ -44,6 +44,7 @@ export class BossLavaball extends Missile {
 
 /**
  * QUAKED monster_boss (1 0 0) (-128 -128 -24) (128 128 256)
+ * Chthon. Rises when it is triggered, and only event_lightning hurts it.
  */
 @serializableObject
 export class BossMonster extends BaseMonster {

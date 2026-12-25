@@ -9,6 +9,10 @@ import type BaseEntity from '../BaseEntity.ts';
 import { BaseSpike } from '../Weapons.ts';
 import BaseMonster, { WalkMonster } from './BaseMonster.ts';
 
+/**
+ * QUAKED monster_knight (1 0 0) (-16 -16 -24) (16 16 40) Ambush
+ * Knight, fights with a sword only.
+ */
 @serializableObject
 export class KnightMonster extends WalkMonster {
   static classname = 'monster_knight';
@@ -340,6 +344,10 @@ export class KnightSpike extends BaseSpike {
   }
 }
 
+/**
+ * QUAKED monster_hell_knight (1 0 0) (-16 -16 -24) (16 16 40) Ambush
+ * Death knight, fights with a sword and throws a spread of flames.
+ */
 @serializableObject
 export class HellKnightMonster extends KnightMonster {
   static classname = 'monster_hell_knight';

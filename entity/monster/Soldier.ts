@@ -9,6 +9,7 @@ import { WalkMonster } from './BaseMonster.ts';
 
 /**
  * QUAKED monster_army (1 0 0) (-16 -16 -24) (16 16 40) Ambush
+ * Grunt, shoots with a shotgun.
  */
 @serializableObject
 export class ArmySoldierMonster extends WalkMonster {
@@ -307,6 +308,7 @@ $frame prowl_17 prowl_18 prowl_19 prowl_20 prowl_21 prowl_22 prowl_23 prowl_24
 
 /**
  * QUAKED monster_enforcer (1 0 0) (-16 -16 -24) (16 16 40) Ambush
+ * Enforcer, shoots with a laser.
  */
 @serializableObject
 export class ArmyEnforcerMonster extends WalkMonster {

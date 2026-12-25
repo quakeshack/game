@@ -8,6 +8,10 @@ import { LightGlobeDynamicEntity } from '../Misc.ts';
 import { DamageInflictor } from '../Weapons.ts';
 import { MeatSprayEntity, WalkMonster } from './BaseMonster.ts';
 
+/**
+ * QUAKED monster_shambler (1 0 0) (-32 -32 -24) (32 32 64) Ambush
+ * Shambler, claws and casts lightning.
+ */
 @serializableObject
 export default class ShamblerMonsterEntity extends WalkMonster {
   static classname = 'monster_shambler';
