@@ -2,6 +2,7 @@
 
 import type { ClientEdict, ParsedQC, SerializedData, ServerEdict, ServerEngineAPI, ServerEntity } from '../../../shared/GameInterfaces.ts';
 import type { ServerGameAPI } from '../GameAPI.ts';
+import type BaseMonster from './monster/BaseMonster.ts';
 import type { Sub } from './Subs.ts';
 import type { DamageHandler } from './Weapons.ts';
 
@@ -624,6 +625,26 @@ export default abstract class BaseEntity implements ServerEntity {
    */
   isActor(): boolean {
     return false;
+  }
+
+  /**
+   * Whether monsters fight this entity: one they are hurt by, or sent after, becomes their enemy, and they stay on it
+   * until its `health` is 0. Players and monsters are; a game can add its own, a turret for example.
+   * Such an entity needs `health`, a `DamageHandler`, and a size and `view_ofs` that monsters can aim at. It has to
+   * stay for a few seconds after its death: a monster goes back to the player it was after before when it sees that
+   * its enemy is dead, and may stand still for good when the enemy is just gone.
+   */
+  isCombatTarget(): boolean {
+    return false;
+  }
+
+  /**
+   * Whether a monster that is hurt by this entity turns on it now. Any combat target does that. A game can hold one back
+   * that hits often: every new enemy starts a monster's run animation over, so two attackers that take turns keep it from
+   * ever attacking.
+   */
+  provokes(_monster: BaseMonster): boolean {
+    return this.isCombatTarget();
   }
 
   /**

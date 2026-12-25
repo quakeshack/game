@@ -12,10 +12,12 @@ import {
 } from '../../../../../test/support/entityMocks.ts';
 
 import { damage, flags, items, worldType } from '../../Defs.ts';
+import type BaseEntityClass from '../../entity/BaseEntity.ts';
 import type BaseMonster from '../../entity/monster/BaseMonster.ts';
 
 await import('../../GameAPI.ts');
 const { QuakeEntityAI } = await import('../../helper/AI.ts');
+const { default: BaseEntity } = await import('../../entity/BaseEntity.ts');
 const { default: OgreEntity } = await import('../../entity/monster/Ogre.ts');
 const { default: ShamblerEntity } = await import('../../entity/monster/Shambler.ts');
 const { ArmySoldierMonster } = await import('../../entity/monster/Soldier.ts');
@@ -304,6 +306,103 @@ void describe('QuakeEntityAI.reactToDamage', () => {
     aiOf(monster).run(10);
 
     assert.equal(monster.enemy, player);
+  });
+});
+
+/** Something a game adds that is neither player nor monster, but fights: a turret for example. */
+class CombatProp extends BaseEntity {
+  static override classname = 'test_combat_prop';
+
+  override isCombatTarget(): boolean {
+    return true;
+  }
+}
+
+/** Something that can hurt a monster and does not fight: a trap for example. */
+class TrapProp extends BaseEntity {
+  static override classname = 'test_trap_prop';
+}
+
+/**
+ * Create an entity that hurts a monster.
+ * @param PropClass The kind of entity.
+ * @returns The entity, alive.
+ */
+function createPropFixture(PropClass: EntityConstructor): BaseEntityClass {
+  const edict = createInertEdict();
+  const prop = new PropClass(edict, createInertGameApi()).initializeEntity();
+
+  edict.entity = prop;
+  prop.health = 100;
+
+  return prop;
+}
+
+void describe('QuakeEntityAI and a combat target that is neither player nor monster', () => {
+  /** @returns A monster in a place without walls, that never gets to attack. */
+  function createPassiveHunter(): ReturnType<typeof createMonsterHuntingPlayer> {
+    const hunt = createMonsterHuntingPlayer();
+
+    hunt.monster.engine.Traceline = () => createGameTrace();
+    hunt.monster.checkAttack = () => null;
+    hunt.monster.moveToGoal = () => true;
+
+    return hunt;
+  }
+
+  void test('turns on it when it is hurt, stays on it while it lives, and goes back to its player when it is dead', () => {
+    const { monster, player } = createPassiveHunter();
+    const turret = createPropFixture(CombatProp);
+
+    aiOf(monster).reactToDamage(turret);
+    aiOf(monster).run(10);
+
+    assert.equal(monster.enemy, turret, 'run() used to drop every enemy that was neither player nor monster');
+
+    turret.health = 0;
+    aiOf(monster).run(10);
+
+    assert.equal(monster.enemy, player);
+  });
+
+  void test('ignores what hurt it when that is no combat target', () => {
+    const { monster, player } = createPassiveHunter();
+    const trap = createPropFixture(TrapProp);
+
+    aiOf(monster).reactToDamage(trap);
+    assert.equal(monster.enemy, player);
+
+    aiOf(monster).foundTarget(trap);
+    assert.equal(monster.enemy, player);
+  });
+});
+
+void describe('QuakeEntityAI and an attacker that holds itself back', () => {
+  void test('stays with its enemy as long as the attacker does not provoke it', () => {
+    const { monster, player } = createMonsterHuntingPlayer();
+    const turret = createPropFixture(CombatProp);
+    let isHoldingBack = true;
+    turret.provokes = () => !isHoldingBack;
+
+    aiOf(monster).reactToDamage(turret);
+    assert.equal(monster.enemy, player);
+
+    isHoldingBack = false;
+    aiOf(monster).reactToDamage(turret);
+    assert.equal(monster.enemy, turret);
+  });
+
+  void test('knows since when it has its enemy, and being hurt by the same one again does not start that over', () => {
+    const { monster } = createMonsterHuntingPlayer();
+    const turret = createPropFixture(CombatProp);
+
+    monster.game.time = 50;
+    aiOf(monster).reactToDamage(turret);
+    monster.game.time = 53;
+    aiOf(monster).reactToDamage(turret);
+    aiOf(monster).foundTarget(turret);
+
+    assert.equal(aiOf(monster).enemySince, 50);
   });
 });
 

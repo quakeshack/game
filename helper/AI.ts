@@ -8,8 +8,6 @@ import type BaseMonster from '../entity/monster/BaseMonster.ts';
 import { ChaseNavigator } from './ChaseNavigator.ts';
 import { serializableObject, EntityWrapper, serializable, Serializer } from './MiscHelpers.ts';
 
-type CombatTarget = MonsterActor | PlayerActor;
-
 /**
  * Game-wide AI state used to coordinate monster perception.
  */
@@ -50,6 +48,11 @@ export class EntityAI<T extends BaseMonster = BaseMonster> extends EntityWrapper
 
   get enemyIsVisible(): boolean {
     return false;
+  }
+
+  /** @returns When it turned on the enemy it has now, in game time. */
+  get enemySince(): number {
+    return 0;
   }
 
   clear(): void {
@@ -321,13 +324,14 @@ export class QuakeEntityAI<T extends BaseMonster = BaseMonster> extends EntityAI
   readonly _serializer: Serializer<QuakeEntityAI<T>>;
 
   @serializable private _searchTime = 0;
-  @serializable private _oldEnemy: CombatTarget | null = null;
+  @serializable private _oldEnemy: PlayerActor | null = null;
   @serializable _attackState = ATTACK_STATE.AS_NONE;
   @serializable private _enemyMetadata = new EnemyMetadata();
   @serializable private _navigator: ChaseNavigator<T> = new ChaseNavigator(this._entity);
   @serializable private _lookingLeft = false;
   @serializable private _moveDistance = 0;
   @serializable private _initialized = false;
+  @serializable private _enemySince = 0;
 
   constructor(entity: T) {
     super(entity);
@@ -339,6 +343,7 @@ export class QuakeEntityAI<T extends BaseMonster = BaseMonster> extends EntityAI
     this._oldEnemy = null;
     this._lookingLeft = false;
     this._moveDistance = 0;
+    this._enemySince = 0;
     this._attackState = ATTACK_STATE.AS_NONE;
     this._enemyMetadata.clearTransientState();
     this._navigator.reset();
@@ -350,6 +355,10 @@ export class QuakeEntityAI<T extends BaseMonster = BaseMonster> extends EntityAI
 
   get enemyIsVisible(): boolean {
     return this._enemyMetadata.isVisible;
+  }
+
+  override get enemySince(): number {
+    return this._enemySince;
   }
 
   _stillAlive(): boolean {
@@ -573,7 +582,7 @@ export class QuakeEntityAI<T extends BaseMonster = BaseMonster> extends EntityAI
   override reactToDamage(attackerEntity: BaseEntity): void {
     const self = this._entity;
 
-    if (!(attackerEntity instanceof PlayerActor) && !(attackerEntity instanceof MonsterActor)) {
+    if (!attackerEntity.provokes(self)) {
       return;
     }
 
@@ -585,7 +594,7 @@ export class QuakeEntityAI<T extends BaseMonster = BaseMonster> extends EntityAI
       return;
     }
 
-    // only a player is worth coming back to, so infighting with a third monster does not make it forget the player
+    // only a player is worth coming back to, so fighting a third monster, or something else that hurt it, does not make it forget the player
     if (self.enemy instanceof PlayerActor) {
       this._oldEnemy = self.enemy;
     }
@@ -598,7 +607,7 @@ export class QuakeEntityAI<T extends BaseMonster = BaseMonster> extends EntityAI
       return;
     }
 
-    if (!(targetEntity instanceof PlayerActor) && !(targetEntity instanceof MonsterActor)) {
+    if (!targetEntity.isCombatTarget()) {
       return;
     }
 
@@ -609,6 +618,7 @@ export class QuakeEntityAI<T extends BaseMonster = BaseMonster> extends EntityAI
     if (!targetEntity.equals(previousEnemy)) {
       console.debug(`${this._entity} acquired new enemy ${targetEntity}`);
       this._navigator.reset();
+      this._enemySince = this._game.time;
     }
 
     // it saw the enemy, was hurt by it, or was sent after it: it knows where the enemy is
@@ -774,7 +784,7 @@ export class QuakeEntityAI<T extends BaseMonster = BaseMonster> extends EntityAI
     this._moveDistance = dist;
 
     const enemy = this._entity.enemy;
-    if (enemy instanceof PlayerActor || enemy instanceof MonsterActor) {
+    if (enemy !== null && enemy.isCombatTarget()) {
       if ((enemy.health ?? 0) <= 0) {
         this._entity.enemy = null;
 
