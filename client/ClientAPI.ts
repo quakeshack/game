@@ -270,10 +270,6 @@ export class ClientGameAPI implements ClientGameInterface {
     this.hud.drawOverlay();
   }
 
-  drawLoading(): void {
-    // allows drawing stuff on the loading screen like tips or objectives
-  }
-
   /**
    * Update the client refdef before rendering.
    */
